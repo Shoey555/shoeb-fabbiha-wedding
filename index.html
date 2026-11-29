@@ -772,7 +772,17 @@ html.needs-play:not(.video-complete) .scene video{opacity:1!important}
     if((film.currentTime||0)>.1)hideGate();
     startAnimation();
   });
-  film.addEventListener('ended',finish);
+  film.addEventListener('ended',function(){
+    // iOS Safari can report 'ended' while only the still poster was
+    // presented. Never scroll the invitation past an unseen intro.
+    if(!frameReady){
+      playing=false;
+      root.classList.remove('video-complete');
+      showPlay('The cinematic did not appear. Tap to play it.');
+      return;
+    }
+    finish();
+  });
   film.addEventListener('error',function(){
     if(done || fallbackActive)return;
     // Try a different encoding only on a real media load/decoder error.
