@@ -6,6 +6,17 @@
 <meta name="theme-color" content="#090f0b">
 <meta name="description" content="Shoeb & Fabbiha invite you to celebrate their wedding on 31 March 2027.">
 <title>Shoeb &amp; Fabbiha | Wedding Invitation</title>
+<script id="safari-animation-mode">
+/* Choose the animation before the page paints. No MP4 autoplay is attempted
+   on iPhone/iPad Safari; every other browser keeps the original video. */
+(function(){
+ var ua=navigator.userAgent||'';
+ if(/iPhone|iPad|iPod/.test(ua)&&/Safari/.test(ua)&&
+    !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)){
+   document.documentElement.classList.add('use-safari-intro-image');
+ }
+})();
+</script>
 <!-- The Bismillah artwork paints immediately while first-visit MP4 buffers. -->
 <link rel="preload" href="bismillah-frame-mobile-hd.jpg" as="image" media="(max-width:699px)">
 <link rel="preload" href="bismillah-frame-desktop-hd.jpg" as="image" media="(min-width:700px)">
@@ -320,6 +331,16 @@ html.video-complete .scene video,html.fallback-playing .scene video,html.play-fa
 /* A manual play gate must not hide the underlying video and prevent autoplay. */
 html.needs-play:not(.video-complete) .scene video{opacity:1!important}
 
+/* On iPhone Safari, an animated WebP replaces the MP4 completely:
+   image animation never needs the browser's video autoplay permission. */
+#filmSafariFallback{display:none;position:absolute;inset:0;z-index:1;
+ width:100%;height:100%;object-fit:cover;object-position:center center;
+ opacity:0;transition:opacity 1700ms ease;pointer-events:none}
+html.use-safari-intro-image .scene video{display:none!important}
+html.use-safari-intro-image #filmSafariFallback{display:block}
+html.use-safari-intro-image.safari-intro-ready:not(.video-complete) #filmSafariFallback{opacity:1}
+html.use-safari-intro-image.video-complete #filmSafariFallback{opacity:0}
+@media(prefers-reduced-motion:reduce){#filmSafariFallback{transition:none!important}}
 </style>
 </head>
 <body>
@@ -332,11 +353,13 @@ html.needs-play:not(.video-complete) .scene video{opacity:1!important}
   <source media="(max-width:699px)" srcset="bismillah-frame-mobile-hd.jpg">
   <img src="bismillah-frame-desktop-hd.jpg" alt="" decoding="async" fetchpriority="high">
  </picture>
- <video id="film" src="intro-mobile-compatible.mp4" muted autoplay playsinline webkit-playsinline preload="auto" poster="bismillah-frame-mobile-hd.jpg" aria-label="Bismillah cinematic introduction"></video>
+ <video id="film" muted autoplay playsinline webkit-playsinline preload="auto" poster="bismillah-frame-mobile-hd.jpg" aria-label="Bismillah cinematic introduction"></video>
+ <img id="filmSafariFallback" alt="" aria-hidden="true" decoding="sync">
 <script>
 /* Select the correct film as soon as the player exists, BEFORE the long
    invitation markup is parsed. Safari can begin the initial network fetch. */
 (function(){
+  if(document.documentElement.classList.contains('use-safari-intro-image'))return;
   var v=document.getElementById('film');
   var mobile=(window.innerWidth||document.documentElement.clientWidth||375)<700;
   var net=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
@@ -488,6 +511,8 @@ html.needs-play:not(.video-complete) .scene video{opacity:1!important}
      so older Safari / Android browsers can run the countdown and cinematic logic. */
   var root=document.documentElement;
   var film=document.getElementById('film');
+  var safariImage=document.getElementById('filmSafariFallback');
+  var useSafariImage=root.classList.contains('use-safari-intro-image');
   var story=document.getElementById('invitation-start');
   var cue=document.getElementById('scroll-cue');
   var invitation=document.querySelector('main.invitation');
@@ -808,8 +833,55 @@ html.needs-play:not(.video-complete) .scene video{opacity:1!important}
     }
   });
 
+  function startSafariImageIntro(){
+    lock();
+    if(!safariImage){root.classList.remove('use-safari-intro-image');play(false);return;}
+    var active=false,begin=0,failed=false;
+    function switchToVideo(){
+      if(active || failed || done)return;
+      failed=true;
+      root.classList.remove('use-safari-intro-image');
+      root.classList.remove('safari-intro-ready');
+      try{
+        film.setAttribute('src','intro-mobile-compatible.mp4');
+        film.load();
+        play(false);
+      }catch(ignore){showPlay('Tap to play the opening cinematic');}
+    }
+    function step(t){
+      if(done || failed || finalClock!==null)return;
+      var elapsed=Math.max(0,(t-begin)/1000);
+      if(elapsed>=startAt){
+        reveal();
+        advance(Math.min(elapsed,endAt)-startAt);
+      }
+      if(elapsed>=endAt){finish();return;}
+      raf(step);
+    }
+    function start(){
+      if(active || failed || done)return;
+      active=true;
+      // Allow the original Bismillah first frame to paint before scrolling.
+      raf(function(){raf(function(t){
+        root.classList.add('safari-intro-ready');
+        begin=t;
+        raf(step);
+      });});
+    }
+    safariImage.onload=start;
+    safariImage.onerror=switchToVideo;
+    safariImage.src='bismillah-intro-safari.webp?v=1';
+    if(safariImage.complete && safariImage.naturalWidth>0)start();
+    // If an image fails entirely on a slow or unsupported browser,
+    // preserve access to the original video instead of trapping a guest.
+    window.setTimeout(function(){
+      if(!active && !failed && !done)switchToVideo();
+    },15000);
+  }
   if(reduce){
     openWithoutFilm();
+  }else if(useSafariImage){
+    startSafariImageIntro();
   }else{
     /* Select an actual src (rather than <source media>) for older Safari. */
     var connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
@@ -852,11 +924,13 @@ html.needs-play:not(.video-complete) .scene video{opacity:1!important}
 
   }
   window.addEventListener('pageshow',function(e){
+    if(useSafariImage && root.classList.contains('use-safari-intro-image'))return;
     if(done || fallbackActive || !film.paused)return;
     if(e.persisted || autoplayDenied)showPlay('Tap to play the opening cinematic');
     else if(autoAttempts<3)play(false);
   });
   document.addEventListener('visibilitychange',function(){
+    if(useSafariImage && root.classList.contains('use-safari-intro-image'))return;
     if(done || fallbackActive || document.visibilityState!=='visible' || !film.paused)return;
     if(autoplayDenied)showPlay('Tap to play the opening cinematic');
     else if(autoAttempts<3)play(false);
