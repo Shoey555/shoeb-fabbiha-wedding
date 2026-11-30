@@ -1,0 +1,45 @@
+name: Generate Safari animated intro
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/generate-safari-intro.yml'
+permissions:
+  contents: write
+jobs:
+  build-intro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Convert existing mobile cinematic to animation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -nostdin -y -hide_banner -loglevel error \
+            -i bismillah-mobile-hd.mp4 \
+            -vf "fps=15,scale=540:-2:flags=lanczos" \
+            -an -loop 0 -c:v libwebp_anim \
+            -quality 62 -compression_level 5 \
+            bismillah-intro-safari.webp
+          test -s bismillah-intro-safari.webp
+          file bismillah-intro-safari.webp
+          ls -lh bismillah-intro-safari.webp
+      - name: Commit generated Safari asset to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bismillah-intro-safari.webp
+          if git diff --cached --quiet; then
+            echo "Safari asset unchanged"
+            exit 0
+          fi
+          git commit -m "Add animated Bismillah intro for Safari"
+          git push origin HEAD:main
