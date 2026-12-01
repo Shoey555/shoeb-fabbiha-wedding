@@ -61,9 +61,14 @@ input::placeholder,textarea::placeholder{color:#a38e91}
 .count-flag{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--maroon);font-size:12px;font-weight:700;background:#f8efe8;padding:13px 15px;margin:16px 0 0}
 .count-flag strong{font:500 27px/1 "Cormorant Garamond",Georgia,serif;color:var(--maroon2)}
 .privacy{font-size:10px;line-height:1.8;color:#866f79;margin:14px 0 22px;text-align:center}
-.submit{display:block;width:100%;padding:17px 20px;min-height:56px;border:1px solid var(--maroon);background:var(--maroon);color:#fff8e9;font:700 11px/1.5 "DM Sans",Arial,sans-serif;text-transform:uppercase;letter-spacing:.22em;cursor:pointer;box-shadow:0 10px 24px rgba(103,57,75,.14)}
-.submit:hover:not(:disabled){background:#815061}
-.submit:disabled{opacity:.5;cursor:not-allowed}
+.submit{position:relative;isolation:isolate;overflow:hidden;display:block;width:100%;padding:17px 20px;min-height:56px;border:2px solid #f4dfa9;border-radius:3px;background:linear-gradient(135deg,#fff2c5 0%,#ecc77f 50%,#fff0bf 100%);color:#4f2235;font:800 12px/1.5 "DM Sans",Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em;cursor:pointer;box-shadow:0 9px 28px rgba(103,57,75,.18),0 0 23px rgba(241,188,85,.28),inset 0 1px 0 rgba(255,255,255,.75);animation:submitGoldPulse 4.7s ease-in-out infinite}
+.submit:after{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:30%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.70),transparent);animation:submitGoldShimmer 5.9s ease-in-out infinite}
+.submit:hover:not(:disabled){background:linear-gradient(135deg,#fff8db 0%,#f4d995 50%,#fff3cd 100%);transform:translateY(-1px)}
+.submit:focus-visible{outline:2px solid var(--maroon);outline-offset:3px}
+.submit:disabled{opacity:.58;cursor:not-allowed;animation:none;transform:none}
+.submit:disabled:after{animation:none;display:none}
+@keyframes submitGoldPulse{0%,100%{box-shadow:0 9px 28px rgba(103,57,75,.18),0 0 14px rgba(241,188,85,.20)}50%{box-shadow:0 10px 32px rgba(103,57,75,.21),0 0 33px rgba(249,204,106,.58)}}
+@keyframes submitGoldShimmer{0%,22%{transform:translateX(-180%) rotate(13deg)}51%,100%{transform:translateX(340%) rotate(13deg)}}
 .feedback{margin:16px 0 0;padding:13px 16px;font-size:12px;line-height:1.8;background:#fff1e7;color:#894052}
 .feedback.success{background:#edf5eb;color:#38553b}
 .closing{text-align:center;padding:40px 10px 0}
@@ -175,7 +180,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
   </section>
 </main>
 <footer class="footer">31 · 03 · 2027 &nbsp; ✧ &nbsp; The White Abbey Ballroom</footer>
-<script src="rsvp-config.js"></script>
+<script src="rsvp-config.js?v=20261201-submit"></script>
 <script>
 (function(){
  "use strict";
@@ -232,6 +237,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
  var configured=/^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(api)&&!api.includes("YOUR-");
  var accepting=configured&&window.WALIMA_RSVP_GUESTS_ENABLED===true;
  if(accepting){notice.hidden=true;button.disabled=false;button.textContent="Submit Our RSVP";}
+ else{notice.hidden=false;button.disabled=true;notice.textContent="RSVP submissions are temporarily unavailable. Please contact the hosts.";}
  function showError(msg){feedback.hidden=false;feedback.textContent=msg;feedback.className="feedback";feedback.scrollIntoView({behavior:"smooth",block:"nearest"});}
  function validate(){
    var contactName=escapeName(contact.value);
@@ -249,7 +255,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
  }
  form.addEventListener("submit",async function(ev){
    ev.preventDefault();if(running)return;
-   if(!accepting){showError("This is a preview. Submissions are disabled while the private RSVP system is being tested.");return;}
+   if(!accepting){showError("RSVP submissions are temporarily unavailable. Please contact the hosts.");return;}
    var payload;
    try{payload=validate();}catch(e){showError(e.message);return;}
    running=true;button.disabled=true;button.textContent="Saving your RSVP…";feedback.hidden=true;
