@@ -223,7 +223,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
    for(var i=0;i<n;i++){
      var row=document.createElement("div");row.className="guest";
      var number=document.createElement("span");number.className="guest-index";number.textContent=String(i+1).padStart(2,"0");
-     var input=document.createElement("input");input.type="text";input.name="guest"+(i+1);input.placeholder="Full name of guest "+(i+1);
+     var input=document.createElement("input");input.type="text";input.name="guest"+(i+1);input.placeholder="Full name / পুরা নাম "+(i+1);
      input.setAttribute("aria-label","Full name of attending guest "+(i+1));
      input.setAttribute("data-guest","1");input.maxLength=100;input.required=answer()==="yes";
      input.value=current[i]||((i===0)?escapeName(contact.value):"");
@@ -251,9 +251,26 @@ input::placeholder,textarea::placeholder{color:#a38e91}
  generate();update();
  var configured=/^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(api)&&!api.includes("YOUR-");
  var accepting=configured&&window.WALIMA_RSVP_GUESTS_ENABLED===true;
- if(accepting){notice.hidden=true;button.disabled=false;button.textContent="Submit Our RSVP";}
+ if(accepting){notice.hidden=true;button.disabled=false;button.querySelector(".submit-title").textContent="Submit Our RSVP";}
  else{notice.hidden=false;button.disabled=true;notice.textContent="RSVP submissions are temporarily unavailable. Please contact the hosts.";}
- function showError(msg){feedback.hidden=false;feedback.textContent=msg;feedback.className="feedback";feedback.scrollIntoView({behavior:"smooth",block:"nearest"});}
+ function showError(msg){
+   var translations=[
+     ["Please enter your full name.","আফনার পুরা নাম লিখইন।"],
+     ["Please select the groom","বরর পক্ষ না কইনার পক্ষ, বাছইন।"],
+     ["Please enter a valid contact number.","ঠিক ফোন নম্বর দেইন।"],
+     ["Please enter one full name for every attending guest.","যতজন আইবা, হগলর পুরা নাম লিখইন।"],
+     ["Each attending guest must have a different full name.","একই নাম দুইবার দিয়েন না।"],
+     ["Please include your own full name","আফনার নিজের নামও মেহমানর তালিকাত দেইন।"],
+     ["Please confirm whether your family will attend.","আফনারা আইবা নি, জানাইন।"],
+     ["A response already exists","এই ফোন নম্বর দিয়া আগে জবাব দেওয়া অইছে। আয়োজকরে জানাইন।"],
+     ["timed out","জবাব জমা দিতে দেরি অইছে। আবার দেওয়ার আগে আয়োজকর লগে কথা কইন।"]
+   ];
+   var bn="জবাব জমা দিতে সমস্যা অইছে। আবার চেষ্টা করইন।";
+   for(var i=0;i<translations.length;i++){if(msg.indexOf(translations[i][0])!==-1){bn=translations[i][1];break;}}
+   feedback.hidden=false;feedback.className="feedback";feedback.textContent=msg;
+   var small=document.createElement("small");small.className="sylheti";small.lang="bn";small.textContent=bn;feedback.appendChild(small);
+   feedback.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
  function validate(){
    var contactName=escapeName(contact.value);
    if(contactName.length<2){contact.focus();throw Error("Please enter your full name.");}
@@ -273,7 +290,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
    if(!accepting){showError("RSVP submissions are temporarily unavailable. Please contact the hosts.");return;}
    var payload;
    try{payload=validate();}catch(e){showError(e.message);return;}
-   running=true;button.disabled=true;button.textContent="Saving your RSVP…";feedback.hidden=true;
+   running=true;button.disabled=true;button.querySelector(".submit-title").textContent="Saving your RSVP…";feedback.hidden=true;
    try{
      var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},18000);
      var response;
@@ -282,13 +299,16 @@ input::placeholder,textarea::placeholder{color:#a38e91}
      var result=await response.json();
      if(!response.ok||!result.ok)throw Error(result.error||"We could not save this response.");
      form.hidden=true;notice.hidden=true;
+     document.getElementById("successBangla").textContent=payload.attendance==="yes"
+       ?"আফনার জবাব আমরা পাইছি। "+payload.guestNames.length+" জন আইবার কথা জানাইছইন। শুকরিয়া।"
+       :"আফনার জবাব আমরা পাইছি। জানাইনোর লাগি শুকরিয়া।";
      document.getElementById("successPanel").hidden=false;
      document.getElementById("successText").textContent=payload.attendance==="yes"
        ?"Your response for "+payload.guestNames.length+" attending guest"+(payload.guestNames.length===1?"":"s")+" has been received. Thank you for confirming your family's attendance."
        :"Your response has been received. Thank you for letting us know.";
      document.getElementById("successPanel").scrollIntoView({behavior:"smooth",block:"start"});
    }catch(e){showError(e.name==="AbortError"?"The request timed out. Please check with us before submitting again to avoid a duplicate.":e.message||"We could not save your RSVP. Please try again.");}
-   finally{running=false;button.disabled=false;button.textContent="Submit Our RSVP";}
+   finally{running=false;button.disabled=false;button.querySelector(".submit-title").textContent="Submit Our RSVP";}
  });
 })();
 </script>
