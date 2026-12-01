@@ -1,0 +1,26 @@
+{
+  "id": "/shoeb-fabbiha-wedding/rsvp-admin.html",
+  "name": "Shoeb & Fabbiha RSVP",
+  "short_name": "S&F RSVP",
+  "description": "Private wedding RSVP headcounts and family guest management",
+  "start_url": "/shoeb-fabbiha-wedding/rsvp-admin.html?app=1",
+  "scope": "/shoeb-fabbiha-wedding/",
+  "display": "standalone",
+  "background_color": "#fff9f0",
+  "theme_color": "#fff9f0",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "rsvp-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "rsvp-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
