@@ -94,7 +94,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
     <p class="deadline">Please respond by 20 February 2027</p>
   </section>
   <section class="formcard">
-    <div class="notice" id="setupNotice">Preview only — the guest database has not been connected. You can explore the form, but responses cannot be submitted yet. The existing Joy RSVP remains active.</div>
+    <div class="notice" id="setupNotice">Preview only — responses are not being accepted yet while we test the private RSVP system. You can explore the form, but cannot submit it. The existing Joy RSVP remains active.</div>
     <form id="rsvpForm" novalidate>
       <div class="honey" aria-hidden="true"><label for="companyWebsite">Website (leave blank)</label><input id="companyWebsite" name="companyWebsite" tabindex="-1" autocomplete="off"></div>
       <fieldset class="group" style="border:0;padding:0;min-width:0">
@@ -224,7 +224,8 @@ input::placeholder,textarea::placeholder{color:#a38e91}
  form.querySelectorAll('input[name="attendance"]').forEach(function(x){x.addEventListener("change",update)});
  generate();update();
  var configured=/^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(api)&&!api.includes("YOUR-");
- if(configured){notice.hidden=true;button.disabled=false;button.textContent="Submit Our RSVP";}
+ var accepting=configured&&window.WALIMA_RSVP_GUESTS_ENABLED===true;
+ if(accepting){notice.hidden=true;button.disabled=false;button.textContent="Submit Our RSVP";}
  function showError(msg){feedback.hidden=false;feedback.textContent=msg;feedback.className="feedback";feedback.scrollIntoView({behavior:"smooth",block:"nearest"});}
  function validate(){
    var contactName=escapeName(contact.value);
@@ -241,7 +242,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
  }
  form.addEventListener("submit",async function(ev){
    ev.preventDefault();if(running)return;
-   if(!configured){showError("This is a preview. Responses cannot be saved until the private RSVP database is connected.");return;}
+   if(!accepting){showError("This is a preview. Submissions are disabled while the private RSVP system is being tested.");return;}
    var payload;
    try{payload=validate();}catch(e){showError(e.message);return;}
    running=true;button.disabled=true;button.textContent="Saving your RSVP…";feedback.hidden=true;
