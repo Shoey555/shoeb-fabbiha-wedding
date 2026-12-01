@@ -10,6 +10,20 @@
 /* The receiving page must never paint flat emerald: it opens in ivory.
    These colours are visible before Safari has decoded the curtain photos. */
 html.curtain-boot, html.curtain-boot body {background:#fff9f0!important;}
+/* Carry the SAME ivory fabric through the new-document first paint.
+   Page 1 already preloads these exact files. This fixed layer stays behind
+   the curtain stage until the actual opening begins, avoiding a white frame. */
+html.curtain-boot body::before{
+ content:"";position:fixed;inset:0;z-index:99998;pointer-events:none;
+ background-color:#fff9f0;
+ background-image:url('curtain-ivory-lite-left-v6.jpg'),url('curtain-ivory-lite-right-v6.jpg');
+ background-repeat:no-repeat,no-repeat;
+ background-position:left center,right center;
+ background-size:50.5% 100%,50.5% 100%;
+ -webkit-transform:translateZ(0);transform:translateZ(0)
+}
+/* The fully painted curtain stage takes over before the opening begins. */
+html.curtain-boot.curtain-arrive body::before{display:none!important}
 </style>
 <script>
 /* Mark the handoff BEFORE the browser paints Page 2. The inline curtain
@@ -658,6 +672,33 @@ html.curtain-gpu-mobile.curtain-arrive .drape-right{
 @-webkit-keyframes ivoryGpuOpenR{from{-webkit-transform:translate3d(0,0,0) scaleX(1)}to{-webkit-transform:translate3d(104%,0,0) scaleX(.38)}}
 @keyframes ivoryGpuOpenR{from{transform:translate3d(0,0,0) scaleX(1)}to{transform:translate3d(104%,0,0) scaleX(.38)}}
 html.curtain-gpu-mobile .drape-half{-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
+/* On mobile, animate the ORIGINAL fully-closed shield panels.
+   Do not crossfade a separate shield into moving panels: that compositor
+   switch produced an occasional one-frame blink on iPhone Safari. */
+html.curtain-gpu-mobile .drape-stage .curtain-shield{
+ opacity:1!important;
+ -webkit-transition:none!important;transition:none!important;
+ -webkit-transform:translateZ(0);transform:translateZ(0)
+}
+html.curtain-gpu-mobile.curtain-arrive .drape-stage .curtain-shield{
+ background:transparent!important
+}
+html.curtain-gpu-mobile.curtain-arrive .drape-stage .drape-half{
+ opacity:0!important
+}
+html.curtain-gpu-mobile .drape-stage .curtain-shield::before,
+html.curtain-gpu-mobile .drape-stage .curtain-shield::after{
+ will-change:transform;
+ -webkit-backface-visibility:hidden;backface-visibility:hidden
+}
+html.curtain-gpu-mobile.curtain-arrive .drape-stage .curtain-shield::before{
+ -webkit-animation:ivoryGpuOpenL 2.45s cubic-bezier(.45,0,.14,1) both;
+ animation:ivoryGpuOpenL 2.45s cubic-bezier(.45,0,.14,1) both
+}
+html.curtain-gpu-mobile.curtain-arrive .drape-stage .curtain-shield::after{
+ -webkit-animation:ivoryGpuOpenR 2.45s cubic-bezier(.45,0,.14,1) both;
+ animation:ivoryGpuOpenR 2.45s cubic-bezier(.45,0,.14,1) both
+}
 html.curtain-boot .drape-stage .drape-half{opacity:1}
 html.curtain-boot .drape-stage .drape-canvas{opacity:0}
 html.curtain-boot .drape-stage.canvas-ready .drape-canvas{opacity:1}
@@ -775,8 +816,14 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
   // and MUST persist until after the fabric is painted and composited.
   function reveal(){
     if(finished)return;
+    if(gpuMobile){
+      // Same two shield panels from the first visible closed frame to the
+      // last open frame. No opacity swap between WebKit compositor layers.
+      startOpening(false);
+      return;
+    }
     stage.classList.add('shield-fading');
-    // The whole 460ms crossfade happens with fully CLOSED curtains below.
+    // Desktop keeps its existing canvas/fabric crossfade.
     window.setTimeout(function(){startOpening(useCanvas);},520);
   }
   if(raf)raf(function(){raf(reveal);});
