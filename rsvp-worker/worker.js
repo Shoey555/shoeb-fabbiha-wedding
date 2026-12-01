@@ -117,6 +117,30 @@ async function review(request,env,origin) {
   const result=await env.DB.prepare("UPDATE rsvp_households SET status=? WHERE id=?").bind(b.status,b.id).run();
   return result.meta&&result.meta.changes?json({ok:true},200,origin):json({ok:false,error:"RSVP not found."},404,origin);
 }
+// Removing a family is an admin-only, permanent change. Both household and
+// individual guest rows are deleted transactionally; counts derive from the
+// remaining stored submissions, so they update automatically.
+async function removeFamily(request,env,origin) {
+  if(!env.DB)return json({ok:false,error:"Database not configured."},503,origin);
+  const b=await readBody(request);
+  if(!b||typeof b.id!=="string"||!/^[0-9a-f-]{36}$/i.test(b.id)
+    ||typeof b.confirmName!=="string"||b.confirmName.length>100)
+    return json({ok:false,error:"Invalid family removal request."},400,origin);
+  const household=await env.DB.prepare(
+    "SELECT contact_name FROM rsvp_households WHERE id=?"
+  ).bind(b.id).first();
+  if(!household)return json({ok:false,error:"Family RSVP not found."},404,origin);
+  if(b.confirmName!==household.contact_name)
+    return json({ok:false,error:"Family details have changed. Refresh and retry."},409,origin);
+  const deleted=await env.DB.batch([
+    env.DB.prepare("DELETE FROM rsvp_guests WHERE household_id=?").bind(b.id),
+    env.DB.prepare("DELETE FROM rsvp_households WHERE id=? AND contact_name=?")
+      .bind(b.id,household.contact_name)
+  ]);
+  if(!deleted[1]||!deleted[1].meta||!deleted[1].meta.changes)
+    return json({ok:false,error:"Family RSVP not found."},404,origin);
+  return json({ok:true,removed:true},200,origin);
+}
 export default {
   async fetch(request,env) {
     const origin=request.headers.get("Origin")||"";
@@ -138,6 +162,10 @@ export default {
       if(path==="/api/admin/review"&&request.method==="POST"){
         if(!authorised(request,env))return json({ok:false,error:"Access denied."},401,origin);
         return await review(request,env,origin);
+      }
+      if(path==="/api/admin/delete"&&request.method==="POST"){
+        if(!authorised(request,env))return json({ok:false,error:"Access denied."},401,origin);
+        return await removeFamily(request,env,origin);
       }
       return json({ok:false,error:"Not found."},404,origin);
     }catch(e){
