@@ -6,5 +6,4 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "shoeb-fabbiha-rsvp"
-# Replace with the real UUID returned by 'npx wrangler d1 create shoeb-fabbiha-rsvp'.
-database_id = "REPLACE_WITH_CLOUDFLARE_DATABASE_UUID"
+database_id = "7bf42e5c-2f03-4adb-a301-30d8fda8b2c7"
