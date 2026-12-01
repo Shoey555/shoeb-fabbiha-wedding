@@ -223,7 +223,7 @@ a{color:var(--ink)}
   }
   async function removeFamily(id,contactName,count,whichSide){
     if(running)return;
-    var confirmation=prompt("PERMANENT REMOVAL\\n\\nRemove "+contactName+" ("+whichSide+"'s side, "+count+" guest"+(count===1?"":"s")+")?\\n\\nThis deletes the family response and EVERY attendee name and removes them from the headcount. They may submit a new RSVP afterward.\\n\\nType REMOVE to confirm:");
+    var confirmation=prompt("PERMANENT REMOVAL\n\nRemove "+contactName+" ("+whichSide+"'s side, "+count+" guest"+(count===1?"":"s")+")?\n\nThis deletes the family response and EVERY attendee name and removes them from the headcount. They may submit a new RSVP afterward.\n\nType REMOVE to confirm:");
     if(confirmation===null)return;
     if(confirmation.trim()!=="REMOVE"){message("Family was not removed. Type REMOVE exactly to confirm.");return;}
     var attempt=authEpoch;
