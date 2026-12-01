@@ -645,6 +645,19 @@ html.curtain-boot .drape-stage.fading-to-page{opacity:0!important;
 .drape-stage.shield-fading .curtain-shield{opacity:0}
 .drape-stage.canvas-ready .drape-canvas{opacity:1!important}
 .drape-stage.canvas-ready .drape-half{opacity:0!important}
+/* iPhone uses compositor-only transforms rather than ~180 canvas image draws
+   every frame. Closed fabric matches the handoff cover from Page 1. */
+html.curtain-gpu-mobile.curtain-arrive .drape-left{
+ -webkit-animation:ivoryGpuOpenL 2.45s cubic-bezier(.45,0,.14,1) both!important;
+ animation:ivoryGpuOpenL 2.45s cubic-bezier(.45,0,.14,1) both!important}
+html.curtain-gpu-mobile.curtain-arrive .drape-right{
+ -webkit-animation:ivoryGpuOpenR 2.45s cubic-bezier(.45,0,.14,1) both!important;
+ animation:ivoryGpuOpenR 2.45s cubic-bezier(.45,0,.14,1) both!important}
+@-webkit-keyframes ivoryGpuOpenL{from{-webkit-transform:translate3d(0,0,0) scaleX(1)}to{-webkit-transform:translate3d(-104%,0,0) scaleX(.38)}}
+@keyframes ivoryGpuOpenL{from{transform:translate3d(0,0,0) scaleX(1)}to{transform:translate3d(-104%,0,0) scaleX(.38)}}
+@-webkit-keyframes ivoryGpuOpenR{from{-webkit-transform:translate3d(0,0,0) scaleX(1)}to{-webkit-transform:translate3d(104%,0,0) scaleX(.38)}}
+@keyframes ivoryGpuOpenR{from{transform:translate3d(0,0,0) scaleX(1)}to{transform:translate3d(104%,0,0) scaleX(.38)}}
+html.curtain-gpu-mobile .drape-half{-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
 html.curtain-boot .drape-stage .drape-half{opacity:1}
 html.curtain-boot .drape-stage .drape-canvas{opacity:0}
 html.curtain-boot .drape-stage.canvas-ready .drape-canvas{opacity:1}
@@ -677,9 +690,12 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
  try{var c=navigator.connection||navigator.webkitConnection;
    saveData=!!(c&&(c.saveData||c.effectiveType==='slow-2g'));}catch(e){}
  var raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame;
+ // Avoid expensive strip-by-strip canvas repaints on mobile Safari.
+ var gpuMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||
+   (window.innerWidth||root.clientWidth||375)<700;
  var finished=false,launched=false,ready=[false,false],images=[new Image(),new Image()];
  var canvas=stage.querySelector('.drape-canvas'),ctx=null,W=0,H=0,dpr=1;
- try{if(canvas&&canvas.getContext)ctx=canvas.getContext('2d');}catch(e){}
+ if(!gpuMobile)try{if(canvas&&canvas.getContext)ctx=canvas.getContext('2d');}catch(e){}
  function clearQuery(){try{if(history.replaceState)history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}}
  function done(){
   if(finished)return;finished=true;
@@ -697,6 +713,7 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
   window.setTimeout(done,630);
  }
  if(!requested||reduced){done();return;}
+ if(gpuMobile)root.classList.add('curtain-gpu-mobile');
  root.classList.add('curtain-boot');stage.style.display='block';
  // On data saver skip the animation; still dissolve the ivory fabric cleanly.
  if(saveData){fadeToPage();return;}
@@ -752,7 +769,7 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
   launched=true;window.clearTimeout(timeout);
   if(document.visibilityState==='hidden'||(window.pageYOffset||root.scrollTop||0)>35){fadeToPage();return;}
   dimensions();
-  var useCanvas=!!(ctx&&raf&&paint(0));
+  var useCanvas=!gpuMobile&&!!(ctx&&raf&&paint(0));
   if(useCanvas)stage.classList.add('canvas-ready');
   // Crucial: do not remove curtain-boot here. The shield is a real layer,
   // and MUST persist until after the fabric is painted and composited.
