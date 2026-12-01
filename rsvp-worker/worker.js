@@ -6,6 +6,7 @@
 const ORIGIN = "https://shoey555.github.io";
 const DEADLINE = "2027-02-20T23:59:59.000Z";
 const MAX_PARTY = 15;
+const HEADCOUNT_SESSION_DAYS = 30;
 function json(data,status=200,origin="") {
   const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",
     "X-Content-Type-Options":"nosniff","Vary":"Origin"};
@@ -80,6 +81,74 @@ async function receive(request,env,origin) {
   }
   return json({ok:true,receipt:id,headcount:d.names.length},201,origin);
 }
+// A limited, 30-day bearer credential lets the owner's installed iPhone app
+// read aggregate counts without retaining the powerful ADMIN_TOKEN. The HMAC
+// key changes when ADMIN_TOKEN is rotated, invalidating existing sessions.
+function headcountSigningKey(env) {
+  if(typeof env.ADMIN_TOKEN!=="string" || env.ADMIN_TOKEN.length<32)
+    throw Error("Headcount access is not configured.");
+  return crypto.subtle.importKey(
+    "raw",new TextEncoder().encode("sf-rsvp-counts-v1:"+env.ADMIN_TOKEN),
+    {name:"HMAC",hash:"SHA-256"},false,["sign","verify"]
+  );
+}
+function toB64url(bytes) {
+  let binary="";
+  for(const value of bytes)binary+=String.fromCharCode(value);
+  return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+}
+function fromB64url(str) {
+  const value=str.replace(/-/g,"+").replace(/_/g,"/");
+  const binary=atob(value+"=".repeat((4-value.length%4)%4));
+  return Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+}
+async function createHeadcountSession(env) {
+  const expires=Date.now()+HEADCOUNT_SESSION_DAYS*24*60*60*1000;
+  const payload={v:1,scope:"headcount",exp:expires,nonce:crypto.randomUUID()};
+  const encoded=toB64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signature=new Uint8Array(await crypto.subtle.sign(
+    "HMAC",await headcountSigningKey(env),new TextEncoder().encode(encoded)
+  ));
+  return {token:encoded+"."+toB64url(signature),expiresAt:new Date(expires).toISOString()};
+}
+async function authorisedHeadcount(request,env) {
+  const auth=request.headers.get("Authorization")||"";
+  if(!auth.startsWith("Bearer "))return false;
+  const parts=auth.slice(7).split(".");
+  if(parts.length!==2 || parts[0].length>512 || parts[1].length!==43 ||
+     !/^[a-zA-Z0-9_-]+$/.test(parts[0]) || !/^[a-zA-Z0-9_-]+$/.test(parts[1]))
+    return false;
+  try {
+    const key=await headcountSigningKey(env);
+    const verified=await crypto.subtle.verify("HMAC",key,fromB64url(parts[1]),new TextEncoder().encode(parts[0]));
+    if(!verified)return false;
+    const payload=JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
+    return payload.v===1 && payload.scope==="headcount" &&
+      Number.isFinite(payload.exp) && payload.exp>Date.now() &&
+      payload.exp<=Date.now()+HEADCOUNT_SESSION_DAYS*24*60*60*1000;
+  } catch(_) {return false;}
+}
+// Count ONLY submitted database rows. Never expose names, phone numbers,
+// family IDs, diet/accessibility notes, or any other personal information.
+async function headcount(env,origin) {
+  if(!env.DB)return json({ok:false,error:"Database not configured."},503,origin);
+  const q=await env.DB.prepare(
+    "SELECT side,attendance,status,COUNT(*) AS family_count,SUM(party_size) AS guest_count "+
+    "FROM rsvp_households GROUP BY side,attendance,status"
+  ).all();
+  const totals={Groom:{submitted:0,verified:0,pending:0,declined:0,capacity:200},
+    Bride:{submitted:0,verified:0,pending:0,declined:0,capacity:200}};
+  for(const x of q.results||[]){
+    if(x.status==="rejected"||!totals[x.side])continue;
+    const t=totals[x.side];
+    if(x.attendance==="no"){t.declined+=Number(x.family_count)||0;continue;}
+    const guests=Number(x.guest_count)||0;
+    t.submitted+=guests;
+    if(x.status==="verified")t.verified+=guests;
+    if(x.status==="pending")t.pending+=guests;
+  }
+  return json({ok:true,totals},200,origin);
+}
 async function dashboard(env,origin) {
   if(!env.DB)return json({ok:false,error:"Database not configured."},503,origin);
   const [f,g]=await Promise.all([
@@ -107,7 +176,8 @@ async function dashboard(env,origin) {
     if(h.status==="verified")t.verified+=h.count;
     if(h.status==="pending")t.pending+=h.count;
   }
-  return json({ok:true,totals,records},200,origin);
+  const headcountSession=await createHeadcountSession(env);
+  return json({ok:true,totals,records,headcountSession},200,origin);
 }
 async function review(request,env,origin) {
   if(!env.DB)return json({ok:false,error:"Database not configured."},503,origin);
@@ -158,6 +228,11 @@ export default {
       if(path==="/api/admin/rsvps"&&request.method==="GET"){
         if(!authorised(request,env))return json({ok:false,error:"Access denied."},401,origin);
         return await dashboard(env,origin);
+      }
+      if(path==="/api/headcount"&&request.method==="GET"){
+        if(!await authorisedHeadcount(request,env))
+          return json({ok:false,error:"Headcount access expired or invalid. Please sign in again."},401,origin);
+        return await headcount(env,origin);
       }
       if(path==="/api/admin/review"&&request.method==="POST"){
         if(!authorised(request,env))return json({ok:false,error:"Access denied."},401,origin);
