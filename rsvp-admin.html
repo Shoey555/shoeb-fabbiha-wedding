@@ -77,7 +77,8 @@ a{color:var(--ink)}
     </div>
     <div>
       <label for="token">Private admin token</label>
-      <input id="token" type="password" placeholder="Enter your admin token" autocomplete="off" spellcheck="false">
+      <input id="token" type="password" placeholder="Enter your ADMIN_TOKEN value" autocomplete="off" spellcheck="false" aria-describedby="token-help" minlength="32">
+      <div id="token-help" class="secure-note" style="margin:7px 0 0">Enter the exact secret VALUE from Cloudflare (32+ characters), not its key or your Cloudflare password.</div>
     </div>
     <button id="load" type="button">View RSVPs</button>
     <p id="message" class="message" role="status" aria-live="polite">Enter your private admin token, then tap View RSVPs.</p>
@@ -117,7 +118,7 @@ a{color:var(--ink)}
   async function send(path,method,body,signal){
     var base=endpoint.value.trim().replace(/\/+$/,"");
     if(!/^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(base))throw Error("Enter the live HTTPS API address.");
-    if(token.value.trim().length<32)throw Error("Enter your private admin token.");
+    if(token.value.trim().length<32)throw Error("Your admin token is too short. It must be at least 32 characters and match the ADMIN_TOKEN secret VALUE in Cloudflare. If you created a shorter token, replace it there first.");
     var headers={"Authorization":"Bearer "+token.value.trim()};
     if(method!=="GET")headers["Content-Type"]="application/json";
     var resp=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store",signal:signal});
