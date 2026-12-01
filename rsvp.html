@@ -20,22 +20,26 @@ a{color:inherit}
 .brand{font:600 13px/1.4 "DM Sans",Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;color:var(--maroon)}
 .back{font:600 10px/1.5 "DM Sans",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--maroon2);border-bottom:1px solid #b99262;padding-bottom:5px}
 main{max-width:780px;padding:46px 18px 90px;margin:0 auto}
-.hero{text-align:center;padding:0 10px 32px}
-.top-rule{width:72px;height:1px;background:var(--gold);margin:0 auto 22px}
-.eyebrow{font-size:10px;color:var(--gold);font-weight:700;letter-spacing:.3em;text-transform:uppercase;margin:0 0 12px}
-h1{font:400 clamp(57px,10vw,95px)/.92 "Cormorant Garamond",Georgia,serif;letter-spacing:-.045em;color:var(--maroon);margin:0 0 25px}
-h1 em{font-weight:400;color:var(--gold)}
-.occasion{display:flex;flex-direction:column;align-items:center;gap:4px;text-transform:uppercase;color:#7b5765;font-size:10px;font-weight:700;letter-spacing:.17em}
-.occasion .venue{color:var(--maroon);padding-left:15px}
-.occasion .date{color:var(--gold);padding-left:30px}
+.rsvp-banner{position:relative;margin:0 auto 36px;isolation:isolate;overflow:hidden;background:linear-gradient(138deg,#552a3c 0%,#713d51 52%,#582d40 100%);border:1px solid #9f7b65;box-shadow:0 18px 45px rgba(86,46,62,.15);color:#fff6e8;text-align:center;padding:clamp(45px,7vw,69px) 22px clamp(42px,6vw,62px)}
+.rsvp-banner:before{content:"";position:absolute;inset:10px;border:1px solid rgba(222,187,131,.49);pointer-events:none}
+.rsvp-banner:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(235,200,151,.11);border-radius:50%;top:-186px;left:50%;transform:translateX(-50%);pointer-events:none}
+.banner-ornament{color:#ddbd85;font:27px/1 Georgia,serif;display:block;margin:0 0 18px}
+.banner-eyebrow{font-size:10px;color:#e5c998;font-weight:700;letter-spacing:.33em;text-transform:uppercase;margin:0 0 19px}
+.rsvp-banner h1{font:400 clamp(57px,10vw,92px)/.96 "Cormorant Garamond",Georgia,serif;letter-spacing:-.035em;color:#fff6e8;margin:0 0 27px}
+.rsvp-banner h1 em{font-weight:400;color:#ddbd85}
+.banner-details{display:flex;flex-direction:column;align-items:center;gap:7px;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:.17em;line-height:1.6}
+.banner-details .venue{color:#f5e4c9;padding-left:13px}
+.banner-details .date{color:#e3c696;padding-left:26px;letter-spacing:.22em}
+.banner-rule{width:84px;height:1px;margin:24px auto 0;background:rgba(228,196,138,.75)}
+.hero{text-align:center;padding:0 10px 34px}
 .ornament{color:var(--gold);font:27px/1 Georgia,serif;margin:22px auto 13px}
 .heading{font:500 clamp(32px,6vw,43px)/1.1 "Cormorant Garamond",Georgia,serif;color:var(--maroon);margin:0 0 14px}
 .intro{max-width:570px;margin:0 auto;font-size:13px;line-height:2;color:#765f6b}
 .deadline{display:inline-block;margin:19px auto 0;color:var(--maroon);font-weight:700;font-size:10px;letter-spacing:.095em;text-transform:uppercase;padding:9px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .formcard{position:relative;background:rgba(255,253,249,.88);border:1px solid #e5d3c1;padding:clamp(22px,5vw,51px);box-shadow:0 19px 55px rgba(94,53,70,.075)}
 .formcard:before{position:absolute;content:"";pointer-events:none;inset:10px;border:1px solid rgba(191,160,111,.19)}
-.notice{position:relative;background:#f6ede3;border-left:3px solid var(--gold);padding:13px 15px;margin:0 0 30px;color:#715468;font-size:12px;line-height:1.7}
-.notice[hidden],.hidden,[hidden]{display:none!important}
+.availability-note{font-size:11px;text-align:center;line-height:1.65;color:#947f80;margin:12px 0 0}
+.availability-note[hidden],.hidden,[hidden]{display:none!important}
 .group{position:relative;margin:0 0 27px}
 .number{font-size:10px;color:var(--gold);font-weight:700;letter-spacing:.19em;text-transform:uppercase;margin:0 0 8px}
 legend{width:100%;padding:0}
@@ -70,7 +74,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
 #successPanel{text-align:center;padding:30px 10px}
 #successPanel h2{font:500 45px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--maroon);margin:12px 0}
 #successPanel p{color:#755d6b;font-size:13px;line-height:1.9}
-@media(max-width:620px){.pagehead{padding:22px 19px 0}main{padding-top:35px}.formcard{padding:28px 20px}.formcard:before{inset:7px}.choice-grid{grid-template-columns:1fr 1fr}.choice{padding:13px 9px;gap:8px}.group-title{font-size:25px}.guest{grid-template-columns:19px minmax(0,1fr);gap:8px}.hero{padding-bottom:28px}}
+@media(max-width:620px){.pagehead{padding:22px 19px 0}main{padding-top:25px}.rsvp-banner{margin-bottom:28px;padding:45px 15px 41px}.rsvp-banner:before{inset:7px}.rsvp-banner h1{font-size:clamp(48px,10.7vw,69px)}.banner-eyebrow{font-size:8px;letter-spacing:.26em}.banner-details{font-size:9px;letter-spacing:.15em}.banner-details .venue{padding-left:10px}.banner-details .date{padding-left:20px}.formcard{padding:28px 20px}.formcard:before{inset:7px}.choice-grid{grid-template-columns:1fr 1fr}.choice{padding:13px 9px;gap:8px}.group-title{font-size:25px}.guest{grid-template-columns:19px minmax(0,1fr);gap:8px}.hero{padding-bottom:28px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -80,21 +84,22 @@ input::placeholder,textarea::placeholder{color:#a38e91}
   <a class="back" href="celebration-ivory-2026.html#rsvp">← Back to invitation</a>
 </header>
 <main>
-  <section class="hero">
-    <div class="top-rule" aria-hidden="true"></div>
-    <p class="eyebrow">Together with our families</p>
+  <section class="rsvp-banner" aria-label="Wedding invitation details">
+    <span class="banner-ornament" aria-hidden="true">✧</span>
+    <p class="banner-eyebrow">Together with our families</p>
     <h1>Shoeb <em>&amp;</em> Fabbiha</h1>
-    <div class="occasion">
+    <div class="banner-details">
       <span class="venue">The White Abbey Ballroom</span>
-      <span class="date">Wednesday, 31 March 2027</span>
+      <span class="date">31st March 2027</span>
     </div>
-    <div class="ornament" aria-hidden="true">✧</div>
+    <div class="banner-rule" aria-hidden="true"></div>
+  </section>
+  <section class="hero">
     <h2 class="heading">Kindly Confirm Your Attendance</h2>
     <p class="intro">Thank you for taking the time to complete our wedding RSVP. We would be honoured to celebrate this special occasion with you and your family. Please confirm your attendance below so we can arrange seating and catering for our guests.</p>
     <p class="deadline">Please respond by 20 February 2027</p>
   </section>
   <section class="formcard">
-    <div class="notice" id="setupNotice">Preview only — responses are not being accepted yet while we test the private RSVP system. You can explore the form, but cannot submit it. The existing Joy RSVP remains active.</div>
     <form id="rsvpForm" novalidate>
       <div class="honey" aria-hidden="true"><label for="companyWebsite">Website (leave blank)</label><input id="companyWebsite" name="companyWebsite" tabindex="-1" autocomplete="off"></div>
       <fieldset class="group" style="border:0;padding:0;min-width:0">
@@ -136,7 +141,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
           <span class="group-title">Names of everyone attending</span>
           <p class="group-hint">Enter one full name per person. For example, a family of five would enter Sohel Ahmed, Salima Begum, Shoeb Ahmed, Rajina Akthar and Raqib Ahmed.</p>
           <div class="guest-list" id="guestList" aria-live="polite"></div>
-          <p class="helper">Every completed name creates one guest record and contributes one person to the headcount when the RSVP is received.</p>
+          <p class="helper">Please make sure every invited person attending is listed by their full name.</p>
         </div>
       </div>
       <div class="section-line" aria-hidden="true"></div>
@@ -151,7 +156,8 @@ input::placeholder,textarea::placeholder{color:#a38e91}
         <textarea id="requirements" name="requirements" maxlength="900" placeholder="Special requirements (if any)"></textarea>
       </div>
       <p class="privacy">We will use the details you provide only for managing invitations, catering and guest arrangements for this celebration. Please avoid including unnecessary medical or sensitive information.</p>
-      <button class="submit" id="submitButton" type="submit" disabled>Preview Only — Not Accepting Responses</button>
+      <button class="submit" id="submitButton" type="submit" disabled>Submit RSVP</button>
+      <p class="availability-note" id="setupNotice">RSVP submissions are not open yet.</p>
       <div class="feedback" id="feedback" role="alert" hidden></div>
     </form>
     <div id="successPanel" hidden aria-live="polite">
