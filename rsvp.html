@@ -9,7 +9,7 @@
 <meta name="description" content="Kindly confirm your attendance at the wedding celebration of Shoeb and Fabbiha, 31 March 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--ivory:#fff9f0;--paper:#fffdf9;--blush:#f6ebe7;--maroon:#67394b;--maroon2:#754252;--gold:#a7834d;--ink:#563b47;--muted:#856d77;--line:#ddc7b2}
 *{box-sizing:border-box}
@@ -54,6 +54,19 @@ textarea{min-height:108px;resize:vertical}
 input:focus-visible,textarea:focus-visible,select:focus-visible,.choice:focus-within{outline:2px solid #bb9666;outline-offset:2px}
 input::placeholder,textarea::placeholder{color:#a38e91}
 .helper{font-size:11px;color:#806e75;margin:8px 0 0}
+.sylheti{display:block;font-family:"Noto Sans Bengali","Hind Siliguri",sans-serif;font-size:11px;font-weight:400;letter-spacing:0;line-height:1.65;color:#907583;text-transform:none;margin:5px 0 0}
+.heading .sylheti{font-size:12px;color:#806775;margin-top:10px}
+.banner-details .sylheti{font-size:10px;color:#e3cfb2;line-height:1.5;margin:1px 0 4px}
+.deadline .sylheti{color:#997d63;font-size:10.5px}
+.group-title .sylheti{font-size:11px;color:#917482;line-height:1.6;margin-top:5px}
+.choice-copy{display:flex;flex-direction:column;min-width:0}
+.choice .sylheti{font-size:10px;color:#947886;line-height:1.4;margin-top:5px}
+.group-hint .sylheti{font-size:10.5px;color:#917b80}
+.submit .submit-title{display:block}
+.submit .submit-bn{font-size:11px;margin:6px 0 0;color:#5f3545;font-weight:600}
+#successPanel .sylheti{max-width:540px;margin:8px auto 17px;font-size:11px}
+.feedback .sylheti{margin-top:7px;color:inherit}
+.closing .sylheti{margin:9px auto;color:#917686;font-size:11px}
 .guest-list{display:grid;gap:12px}
 .guest{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:center;gap:12px}
 .guest-index{font:500 22px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold);text-align:center}
@@ -95,43 +108,45 @@ input::placeholder,textarea::placeholder{color:#a38e91}
     <h1>Shoeb <em>&amp;</em> Fabbiha</h1>
     <div class="banner-details">
       <span class="venue">The White Abbey Ballroom</span>
+      <span class="sylheti" lang="bn">হোয়াইট অ্যাবে বলরুম, ব্র্যাডফোর্ড</span>
       <span class="date">31st March 2027</span>
+      <span class="sylheti" lang="bn">৩১ মার্চ ২০২৭</span>
     </div>
     <div class="banner-rule" aria-hidden="true"></div>
   </section>
   <section class="hero">
-    <h2 class="heading">Kindly Confirm Your Attendance</h2>
-    <p class="intro">Thank you for taking the time to complete our wedding RSVP. We would be honoured to celebrate this special occasion with you and your family. Please confirm your attendance below so we can arrange seating and catering for our guests.</p>
-    <p class="deadline">Please respond by 20 February 2027</p>
+    <h2 class="heading">Kindly Confirm Your Attendance<small class="sylheti" lang="bn">মেহেরবানি কইরা জানাইন, আফনারা আইবা নি</small></h2>
+    <p class="intro">Thank you for taking the time to complete our wedding RSVP. We would be honoured to celebrate this special occasion with you and your family. Please confirm your attendance below so we can arrange seating and catering for our guests.<small class="sylheti" lang="bn">এই খুশির দিন আফনাদের লগে কাটাইতে আমরা চাই। দয়া কইরা নিচে জানাইন, আফনারা আইবা নি—যাতে মেহমানর বসার আর খাওনর ব্যবস্থা করতে পারি।</small></p>
+    <p class="deadline">Please respond by 20 February 2027<small class="sylheti" lang="bn">২০ ফেব্রুয়ারি ২০২৭-র ভিতরে জবাব দেইন</small></p>
   </section>
   <section class="formcard">
     <form id="rsvpForm" novalidate>
       <div class="honey" aria-hidden="true"><label for="companyWebsite">Website (leave blank)</label><input id="companyWebsite" name="companyWebsite" tabindex="-1" autocomplete="off"></div>
       <fieldset class="group" style="border:0;padding:0;min-width:0">
-        <legend><div class="number">01 / Attendance</div><span class="group-title">Will your family be attending?</span></legend>
-        <p class="group-hint">Please choose whether you or any invited family members will attend.</p>
+        <legend><div class="number">01 / Attendance</div><span class="group-title">Will your family be attending?<small class="sylheti" lang="bn">আফনে আর আফনার ফ্যামিলি আইবা নি?</small></span></legend>
+        <p class="group-hint">Please choose whether you or any invited family members will attend.<small class="sylheti" lang="bn">দাওয়াত পাওয়া কেউ আইলে ‘হ’ বাছইন, না আইলে ‘না’ বাছইন।</small></p>
         <div class="choice-grid">
-          <label class="choice"><input type="radio" name="attendance" value="yes" required checked>Yes, we will attend</label>
-          <label class="choice"><input type="radio" name="attendance" value="no" required>No, we cannot attend</label>
+          <label class="choice"><input type="radio" name="attendance" value="yes" required checked><span class="choice-copy">Yes, we will attend<small class="sylheti" lang="bn">হ, আমরা আইমু</small></span></label>
+          <label class="choice"><input type="radio" name="attendance" value="no" required><span class="choice-copy">No, we cannot attend<small class="sylheti" lang="bn">না, আমরা আইতাম পারমু না</small></span></label>
         </div>
       </fieldset>
       <div class="section-line" aria-hidden="true"></div>
       <fieldset class="group" style="border:0;padding:0;min-width:0">
-        <legend><div class="number">02 / Your family</div><span class="group-title">Which side are you attending from?</span></legend>
+        <legend><div class="number">02 / Your family</div><span class="group-title">Which side are you attending from?<small class="sylheti" lang="bn">আফনারা কোন পক্ষর মেহমান?</small></span></legend>
         <div class="choice-grid">
-          <label class="choice"><input type="radio" name="side" value="Groom" required>Groom's side</label>
-          <label class="choice"><input type="radio" name="side" value="Bride" required>Bride's side</label>
+          <label class="choice"><input type="radio" name="side" value="Groom" required><span class="choice-copy">Groom's side<small class="sylheti" lang="bn">বরর পক্ষ</small></span></label>
+          <label class="choice"><input type="radio" name="side" value="Bride" required><span class="choice-copy">Bride's side<small class="sylheti" lang="bn">কইনার পক্ষ</small></span></label>
         </div>
       </fieldset>
       <div class="group">
-        <label for="contactName"><div class="number">03 / Main contact</div><span class="group-title">Your full name</span></label>
-        <p class="group-hint">The person completing this RSVP on behalf of the family.</p>
+        <label for="contactName"><div class="number">03 / Main contact</div><span class="group-title">Your full name<small class="sylheti" lang="bn">আফনার পুরা নাম</small></span></label>
+        <p class="group-hint">The person completing this RSVP on behalf of the family.<small class="sylheti" lang="bn">যেইজন ফর্ম ভরতাছইন, তার নাম লিখইন।</small></p>
         <input id="contactName" name="contactName" type="text" maxlength="100" autocomplete="name" placeholder="e.g. Sohel Ahmed" required>
       </div>
       <div id="attendingDetails">
         <div class="group">
-          <label for="partySize"><div class="number">04 / Family headcount</div><span class="group-title">How many people will attend?</span></label>
-          <p class="group-hint">Include yourself in the total and list your own name among the guests. Only include invited family members.</p>
+          <label for="partySize"><div class="number">04 / Family headcount</div><span class="group-title">How many people will attend?<small class="sylheti" lang="bn">আফনেসহ মোট কতোজন আইবা?</small></span></label>
+          <p class="group-hint">Include yourself in the total and list your own name among the guests. Only include invited family members.<small class="sylheti" lang="bn">আফনে আইলে নিজেরে গননার মধ্যে ধরইন। শুধু দাওয়াত পাওয়া লোকর নাম দেইন।</small></p>
           <select id="partySize" name="partySize" required>
             <option value="1">1 guest</option><option value="2">2 guests</option><option value="3">3 guests</option>
             <option value="4">4 guests</option><option value="5">5 guests</option><option value="6">6 guests</option>
@@ -139,43 +154,43 @@ input::placeholder,textarea::placeholder{color:#a38e91}
             <option value="10">10 guests</option><option value="11">11 guests</option><option value="12">12 guests</option>
             <option value="13">13 guests</option><option value="14">14 guests</option><option value="15">15 guests</option>
           </select>
-          <div class="count-flag"><span>Guests included in your RSVP</span><strong id="liveCount">1</strong></div>
+          <div class="count-flag"><span>People selected for this response<small class="sylheti" lang="bn">এই জবাবে যতজনর নাম দিবা</small></span><strong id="liveCount">1</strong></div>
         </div>
         <div class="group">
           <div class="number">05 / Guest names</div>
-          <span class="group-title">Names of everyone attending</span>
-          <p class="group-hint">Include your own full name as the person completing this form. For example, a family of four: Sohel Ahmed, Salima Begum, Rajina Akthar and Raqib Ahmed.</p>
+          <span class="group-title">Names of everyone attending<small class="sylheti" lang="bn">যতজন আইবা, হগলর নাম লিখইন</small></span>
+          <p class="group-hint">Include your own full name as the person completing this form. For example, a family of four: Sohel Ahmed, Salima Begum, Rajina Akthar and Raqib Ahmed.<small class="sylheti" lang="bn">যেইজন ফর্ম ভরতাছইন, তার নামও দেইন। যেমন চাইরজন অইলে: সোহেল আহমেদ, সালিমা বেগম, রাজিনা আক্তার, রাকিব আহমেদ।</small></p>
           <div class="guest-list" id="guestList" aria-live="polite"></div>
-          <p class="helper">Please list every person in the selected total, including the person completing this form.</p>
+          <p class="helper">Include every person in the selected total, including yourself. Your family's headcount only changes after the form is successfully submitted.<small class="sylheti" lang="bn">আফনার নিজের নামসহ হগলর নাম দেইন। ফর্ম জমা অইলে তবেই মেহমানর সংখ্যা বাড়ব।</small></p>
         </div>
       </div>
       <div class="section-line" aria-hidden="true"></div>
       <div class="group">
-        <label for="phone"><div class="number" id="phoneNumber">06 / Contact details</div><span class="group-title">Your contact number</span></label>
-        <p class="group-hint">Please provide a number we can use if we need to clarify any RSVP details.</p>
+        <label for="phone"><div class="number" id="phoneNumber">06 / Contact details</div><span class="group-title">Your contact number<small class="sylheti" lang="bn">আফনার ফোন নম্বর</small></span></label>
+        <p class="group-hint">Please provide a number we can use if we need to clarify any RSVP details.<small class="sylheti" lang="bn">দরকার অইলে যোগাযোগর লাগি ফোন নম্বর দেইন।</small></p>
         <input id="phone" name="phone" type="tel" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="e.g. 07xxx xxx xxx" required>
       </div>
       <div class="group" id="requirementsGroup">
-        <label for="requirements"><div class="number">07 / Special requirements</div><span class="group-title">Anything we should know?</span></label>
-        <p class="group-hint">Please mention any food allergies, dietary needs or accessibility arrangements. Otherwise, leave blank or write “None”.</p>
+        <label for="requirements"><div class="number">07 / Special requirements</div><span class="group-title">Anything we should know?<small class="sylheti" lang="bn">আমরারে আর কিতা জানাইবার আছে?</small></span></label>
+        <p class="group-hint">Please mention any food allergies, dietary needs or accessibility arrangements. Otherwise, leave blank or write “None”.<small class="sylheti" lang="bn">খাওনর অ্যালার্জি বা চলাফেরাত কোনো সাহায্য লাগলে লিখইন। না থাকলে খালি রাখইন।</small></p>
         <textarea id="requirements" name="requirements" maxlength="900" placeholder="Special requirements (if any)"></textarea>
       </div>
-      <p class="privacy">We will use the details you provide only for managing invitations, catering and guest arrangements for this celebration. Please avoid including unnecessary medical or sensitive information.</p>
-      <button class="submit" id="submitButton" type="submit" disabled>Submit RSVP</button>
+      <p class="privacy">We will use the details you provide only for managing invitations, catering and guest arrangements for this celebration. Please avoid including unnecessary medical or sensitive information.<small class="sylheti" lang="bn">এই তথ্য শুধু দাওয়াত আর মেহমানর ব্যবস্থা করবার লাগি ব্যবহার অইব। অদরকারি ব্যক্তিগত তথ্য লিখবেন না।</small></p>
+      <button class="submit" id="submitButton" type="submit" disabled><span class="submit-title">Submit Our RSVP</span><small class="sylheti submit-bn" lang="bn">জবাব জমা দেইন</small></button>
       <p class="availability-note" id="setupNotice">RSVP submissions are not open yet.</p>
       <div class="feedback" id="feedback" role="alert" hidden></div>
     </form>
     <div id="successPanel" hidden aria-live="polite">
       <div class="ornament" aria-hidden="true">✧</div>
-      <h2>Thank you for responding</h2>
-      <p id="successText">Your response has been received.</p>
-      <a class="back" href="celebration-ivory-2026.html">Return to wedding invitation</a>
+      <h2>Thank you for responding</h2><p class="sylheti" lang="bn">জবাব দেওয়ার লাগি অনেক শুকরিয়া</p>
+      <p id="successText">Your response has been received.</p><p id="successBangla" class="sylheti" lang="bn">আফনার জবাব আমরা পাইছি।</p>
+      <a class="back" href="celebration-ivory-2026.html">Return to wedding invitation <small class="sylheti" lang="bn">দাওয়াতর পাতায় ফিরত যাইন</small></a>
     </div>
   </section>
   <section class="closing">
     <div class="ornament" aria-hidden="true">✧</div>
     <h2 class="heading">With our heartfelt thanks</h2>
-    <p>Thank you for taking the time to respond. We sincerely appreciate your reply and look forward to sharing this special occasion with our loved ones.</p>
+    <p>Thank you for taking the time to respond. We sincerely appreciate your reply and look forward to sharing this special occasion with our loved ones.<small class="sylheti" lang="bn">আফনারা সময় কইরা জবাব দিছইন, অনেক শুকরিয়া।</small></p>
     <p class="signature">Shoeb &amp; Fabbiha</p>
   </section>
 </main>
