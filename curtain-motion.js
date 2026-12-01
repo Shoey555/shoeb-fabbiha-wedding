@@ -9,6 +9,11 @@
   if(!stage || !doc || !doc.classList)return;
   var mode=stage.getAttribute('data-drape');
   var ivory=mode==='ivory';
+  // On phones use browser-composited fabric transforms instead of redrawing
+  // over a hundred bitmap strips per animation frame.
+  var gpuMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||
+    (window.innerWidth||doc.clientWidth||375)<700;
+  if(!ivory && gpuMobile)doc.classList.add('curtain-gpu-mobile');
   var url=ivory ? ['curtain-ivory-lite-left-v6.jpg','curtain-ivory-lite-right-v6.jpg'] : ['curtain-emerald-left.jpg','curtain-emerald-right.jpg'];
   var im=[new Image(),new Image()],ready=[false,false],failed=false;
   var pending=2, loadedCallback=function(){};
@@ -74,14 +79,25 @@
   }
   function clean(){
     animating=false;doc.classList.remove('curtain-exit');doc.classList.remove('curtain-arrive');
-    stage.classList.remove('canvas-ready');stage.style.display='none';
+    stage.classList.remove('canvas-ready');stage.classList.remove('ivory-handoff-visible');
+    stage.style.display='none';
   }
   function animate(closing,duration,done){
     var complete=false;
-    function finish(){if(complete)return;complete=true;clean();if(done)done();}
+    function finish(){
+      if(complete)return;
+      complete=true;
+      if(closing){
+        // CRITICAL: Never hide the fully closed emerald curtain before
+        // location.href navigates. That exposed page one for one frame
+        // (the precise flash visible on Safari).
+        animating=false;
+      }else clean();
+      if(done)done();
+    }
     setSize();
     stage.style.display='block';
-    var useCanvas=!!(ctx&&raf&&allReady()&&draw(0,closing));
+    var useCanvas=!gpuMobile && !!(ctx&&raf&&allReady()&&draw(0,closing));
     if(useCanvas)stage.classList.add('canvas-ready');
     else stage.classList.remove('canvas-ready');
     doc.classList.add(closing?'curtain-exit':'curtain-arrive');
@@ -110,9 +126,25 @@
       // Never show plain green curtain or delay navigation if fabric cannot load.
       if(!allReady() || animating)return;
       ev.preventDefault();busy=true;
-      var destination=enter.href,changed=false;
-      function go(){if(changed)return;changed=true;window.location.href=destination;}
-      animate(true,1270,go);window.setTimeout(go,1720);
+      var destination=enter.href,changed=false,handoffStarted=false;
+      function go(){
+        if(changed)return;
+        changed=true;
+        // Do not call clean() here: an opaque ivory cover must remain
+        // above Page 1 until Safari replaces this document with Page 2.
+        window.location.href=destination;
+      }
+      function handoff(){
+        if(handoffStarted||changed)return;
+        handoffStarted=true;
+        // Crossfade the closed emerald curtain to the SAME closed ivory
+        // photos displayed as the first frame of the receiving page.
+        stage.classList.add('ivory-handoff-visible');
+        window.setTimeout(go,470);
+      }
+      animate(true,1350,handoff);
+      // Safety fallback if requestAnimationFrame was throttled by Safari.
+      window.setTimeout(handoff,2150);
     },false);
     window.addEventListener('pageshow',function(){busy=false;clean();},false);
   }else{
