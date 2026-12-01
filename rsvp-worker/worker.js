@@ -95,7 +95,7 @@ function headcountSigningKey(env) {
 function toB64url(bytes) {
   let binary="";
   for(const value of bytes)binary+=String.fromCharCode(value);
-  return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  return btoa(binary).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
 }
 function fromB64url(str) {
   const value=str.replace(/-/g,"+").replace(/_/g,"/");
