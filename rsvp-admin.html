@@ -53,7 +53,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-content:start;justify-content:flex-end}
 .actions button{font-size:10px;min-height:36px;padding:8px 10px}
 .actions button.active{background:var(--gold)}
-.message{background:#f3e7df;color:#794957;padding:13px 15px;margin:18px 0}
+.message{background:#f3e7df;color:#794957;padding:13px 15px;margin:0;grid-column:1/-1;font-size:12px;line-height:1.65}
+.message.ok{background:#ecf3e9;color:#3c573d}
 .message[hidden],#data[hidden]{display:none}
 .toolbar{display:flex;flex-wrap:wrap;gap:13px;align-items:center;margin:20px 0}
 .toolbar select{width:auto}
@@ -79,9 +80,9 @@ a{color:var(--ink)}
       <input id="token" type="password" placeholder="Enter your admin token" autocomplete="off" spellcheck="false">
     </div>
     <button id="load" type="button">View RSVPs</button>
+    <p id="message" class="message" role="status" aria-live="polite">Enter your private admin token, then tap View RSVPs.</p>
   </div>
   <p class="secure-note">Your guest list and headcount stay hidden until you enter the private administrator token. For your privacy, the dashboard locks whenever you leave the app. No guest data or token is saved on your phone.</p>
-  <p id="message" class="message">The private RSVP database is not connected yet. This dashboard will become available after the Cloudflare service is deployed.</p>
   <section id="data" hidden>
     <div class="cards">
       <div class="card" id="groom"><p class="label">Groom's side</p><strong>0 / 200</strong><div class="details"></div></div>
@@ -102,21 +103,28 @@ a{color:var(--ink)}
   "use strict";
   var endpoint=document.getElementById("endpoint"),token=document.getElementById("token"),msg=document.getElementById("message");
   var records=document.getElementById("records"),panel=document.getElementById("data"),filter=document.getElementById("filter");
-  var current=[],running=false;
-  endpoint.value=(window.WALIMA_RSVP_API_URL||"").replace(/\/+$/,"");
+  var current=[],running=false,authEpoch=0,activeController=null,loadButton=document.getElementById("load");
+  // Fallback is a PUBLIC API address only. Never include a secret in this file.
+  endpoint.value=(window.WALIMA_RSVP_API_URL||"https://shoeb-fabbiha-rsvp.kingshoeb99.workers.dev").replace(/\/+$/,"");
   function element(tag,cls,content){
     var n=document.createElement(tag);if(cls)n.className=cls;
     if(content!==undefined)n.textContent=String(content);return n;
   }
-  function message(txt){msg.hidden=false;msg.textContent=txt;}
-  async function send(path,method,body){
+  function message(txt,success){
+    msg.hidden=false;msg.className=success?"message ok":"message";msg.textContent=txt;
+    if(!document.hidden && msg.scrollIntoView)msg.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  async function send(path,method,body,signal){
     var base=endpoint.value.trim().replace(/\/+$/,"");
     if(!/^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(base))throw Error("Enter the live HTTPS API address.");
     if(token.value.trim().length<32)throw Error("Enter your private admin token.");
     var headers={"Authorization":"Bearer "+token.value.trim()};
     if(method!=="GET")headers["Content-Type"]="application/json";
-    var resp=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store"});
-    var data=await resp.json();if(!resp.ok||!data.ok)throw Error(data.error||"The request failed.");
+    var resp=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store",signal:signal});
+    var data;
+    try{data=await resp.json();}catch(_){throw Error("Cloudflare did not return an RSVP response. Check that the Production Worker URL is enabled.");}
+    if(resp.status===401)throw Error("Admin token not recognised. Check the saved ADMIN_TOKEN secret and try again.");
+    if(!resp.ok||!data.ok)throw Error(data.error||"The request failed.");
     return data;
   }
   function card(id,t){
@@ -162,13 +170,40 @@ a{color:var(--ink)}
     if(!n)records.appendChild(element("p","note","No responses match this filter."));
   }
   async function load(){
-    if(running)return;running=true;
+    if(running)return;
+    var attempt=++authEpoch;
+    running=true;loadButton.disabled=true;loadButton.textContent="Connecting securely…";
+    message("Connecting to your private RSVP dashboard…");
+    var controller=new AbortController();activeController=controller;
+    var timeout=setTimeout(function(){controller.abort();},14000);
     try{
-      var data=await send("/api/admin/rsvps","GET");
-      current=data.records||[];card("groom",data.totals.Groom);card("bride",data.totals.Bride);
-      panel.hidden=false;msg.hidden=true;render();
-    }catch(e){message(e.message||"Could not load RSVPs.");}
-    finally{running=false;}
+      var data=await send("/api/admin/rsvps","GET",null,controller.signal);
+      // A request that finishes after the app was hidden must NEVER show
+      // private guest data or replace the lock screen.
+      if(attempt!==authEpoch || document.hidden)return;
+      current=data.records||[];
+      card("groom",data.totals.Groom);card("bride",data.totals.Bride);
+      panel.hidden=false;
+      render();
+      message(current.length
+        ?"Connected securely. "+current.length+" family response"+(current.length===1?"":"s")+" found."
+        :"Connected securely. No RSVPs have been received yet; both headcounts start at zero.",true);
+      if(panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(e){
+      if(attempt!==authEpoch || document.hidden)return;
+      var err=(e && e.name==="AbortError")?
+        "Cloudflare did not respond in time. Check that the Production workers.dev toggle is enabled.":
+        (e && e.message==="Failed to fetch")?
+        "Cannot connect to Cloudflare. Check that the Production workers.dev address is switched on, then try again.":
+        (e && e.message)||"Could not load RSVPs. Check the Worker address and admin token.";
+      message(err);
+    }finally{
+      clearTimeout(timeout);
+      if(activeController===controller)activeController=null;
+      if(attempt===authEpoch){
+        running=false;loadButton.disabled=false;loadButton.textContent="View RSVPs";
+      }
+    }
   }
   async function review(id,status){
     if(running)return;
@@ -180,6 +215,10 @@ a{color:var(--ink)}
   function lockDashboard(){
     // Never leave family names, phone numbers, or access tokens visible in the
     // iPhone app switcher or in memory after this app is backgrounded.
+    authEpoch++;
+    if(activeController)activeController.abort();
+    activeController=null;
+    running=false;loadButton.disabled=false;loadButton.textContent="View RSVPs";
     token.value="";
     current=[];
     panel.hidden=true;
