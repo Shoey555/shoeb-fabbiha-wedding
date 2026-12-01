@@ -47,4 +47,8 @@ jobs:
             exit 0
           fi
           git commit -m "Generate RSVP app icons for iPhone and Android"
+          # Other wedding-site commits may land while icon rendering is running.
+          # Rebase our icon-only commit on the newest main before pushing.
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
