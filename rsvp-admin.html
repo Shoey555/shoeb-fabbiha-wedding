@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#fff9f0">
+<title>Private RSVP Dashboard | Shoeb & Fabbiha</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fff9f0;--ink:#643b4e;--gold:#aa8552;--muted:#87737b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:13px/1.6 "DM Sans",Arial,sans-serif}
+.wrap{max-width:1060px;padding:37px 21px 80px;margin:auto}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500}
+h1{font-size:clamp(43px,9vw,72px);margin:0 0 5px;line-height:1.07}
+h2{font-size:29px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 28px}
+.label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 0 8px}
+.auth{background:#fffdf9;border:1px solid #e6d3c1;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;gap:12px;align-items:end}
+.auth label{display:block;font-weight:700;font-size:11px;margin-bottom:6px}
+input,select{width:100%;padding:12px;background:white;border:1px solid #d9c4b3;color:var(--ink);font:inherit;min-height:43px}
+button{padding:12px 17px;background:#754252;color:#fff9ee;border:0;font-weight:700;letter-spacing:.08em;cursor:pointer;min-height:43px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}
+.card{background:#fffcf8;padding:23px;border:1px solid #e5d0bd}
+.card strong{font:500 50px/1 "Cormorant Garamond",Georgia,serif;display:block;margin:8px 0}
+.card .details{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:#785f6d}
+.warning{color:#a03d45;font-weight:700}
+.record{background:#fffdf9;border:1px solid #e4cbb8;padding:19px;margin:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px}
+.record h3{font-size:16px;margin:0 0 5px}
+.record .meta{font-size:11px;color:#7f6874;margin-bottom:9px}
+.record .attendees{margin:10px 0 10px;padding-left:23px}
+.record .attendees li{margin:3px 0}
+.record .requirements{font-size:11px;white-space:pre-wrap}
+.record .status{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.12em}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-content:start;justify-content:flex-end}
+.actions button{font-size:10px;min-height:36px;padding:8px 10px}
+.actions button.active{background:var(--gold)}
+.message{background:#f3e7df;color:#794957;padding:13px 15px;margin:18px 0}
+.message[hidden],#data[hidden]{display:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:13px;align-items:center;margin:20px 0}
+.toolbar select{width:auto}
+.toolbar span{color:var(--muted);font-size:11px}
+.note{font-size:11px;color:#826b74;margin-top:20px}
+a{color:var(--ink)}
+@media(max-width:700px){.auth{grid-template-columns:1fr}.record{grid-template-columns:1fr}.actions{justify-content:flex-start}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="label">Private wedding administration</p>
+  <h1>Shoeb <span style="color:#aa8552">&amp;</span> Fabbiha</h1>
+  <p class="sub">RSVP guest management · White Abbey Ballroom · 31 March 2027</p>
+  <div class="auth">
+    <div>
+      <label for="endpoint">Private database API address</label>
+      <input id="endpoint" type="url" placeholder="https://your-worker.workers.dev" autocomplete="off" spellcheck="false">
+    </div>
+    <div>
+      <label for="token">Private admin token</label>
+      <input id="token" type="password" placeholder="Enter your admin token" autocomplete="off" spellcheck="false">
+    </div>
+    <button id="load" type="button">View RSVPs</button>
+  </div>
+  <p id="message" class="message">The database is not connected yet. This dashboard will become available after the private RSVP service is deployed.</p>
+  <section id="data" hidden>
+    <div class="cards">
+      <div class="card" id="groom"><p class="label">Groom's side</p><strong>0 / 200</strong><div class="details"></div></div>
+      <div class="card" id="bride"><p class="label">Bride's side</p><strong>0 / 200</strong><div class="details"></div></div>
+    </div>
+    <div class="toolbar">
+      <h2 style="margin-right:auto">Family responses</h2>
+      <label for="filter">Show:</label><select id="filter"><option value="all">All responses</option><option value="Groom">Groom's side</option><option value="Bride">Bride's side</option><option value="pending">Pending review</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+    <div id="records"></div>
+    <p class="note">Each listed attendee contributes one person to the submitted headcount. Verified places are counted separately, so you can review invitations against the agreed 200 places per side. Declines count as zero attendees.</p>
+  </section>
+</main>
+<script src="rsvp-config.js"></script>
+<script>
+(function(){
+  "use strict";
+  var endpoint=document.getElementById("endpoint"),token=document.getElementById("token"),msg=document.getElementById("message");
+  var records=document.getElementById("records"),panel=document.getElementById("data"),filter=document.getElementById("filter");
+  var current=[],running=false;
+  endpoint.value=(window.WALIMA_RSVP_API_URL||"").replace(/\/+$/,"");
+  function element(tag,cls,content){
+    var n=document.createElement(tag);if(cls)n.className=cls;
+    if(content!==undefined)n.textContent=String(content);return n;
+  }
+  function message(txt){msg.hidden=false;msg.textContent=txt;}
+  async function send(path,method,body){
+    var base=endpoint.value.trim().replace(/\/+$/,"");
+    if(!/^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(base))throw Error("Enter the live HTTPS API address.");
+    if(token.value.trim().length<32)throw Error("Enter your private admin token.");
+    var headers={"Authorization":"Bearer "+token.value.trim()};
+    if(method!=="GET")headers["Content-Type"]="application/json";
+    var resp=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store"});
+    var data=await resp.json();if(!resp.ok||!data.ok)throw Error(data.error||"The request failed.");
+    return data;
+  }
+  function card(id,t){
+    var root=document.getElementById(id);
+    root.querySelector("strong").textContent=t.verified+" / "+t.capacity;
+    root.querySelector("strong").className=t.verified>t.capacity?"warning":"";
+    var d=root.querySelector(".details");d.textContent="";
+    for(var x of [["Submitted",t.submitted],["Pending",t.pending],["Declined families",t.declined]]) {
+      d.appendChild(element("span","",x[0]+": "+x[1]));
+    }
+  }
+  function render(){
+    records.textContent="";
+    var value=filter.value,n=0;
+    for(var r of current){
+      if(value!=="all"&&r.side!==value&&r.status!==value)continue;n++;
+      var row=element("article","record");
+      var left=element("div","");
+      var head=element("h3","",r.contactName+" · "+r.side+"'s side");
+      left.appendChild(head);
+      left.appendChild(element("div","meta",r.attendance==="yes"
+        ?r.count+" attending guest"+(r.count===1?"":"s")+" · "+r.phone
+        :"Declined · "+r.phone));
+      left.appendChild(element("div","status",r.status+" · "+new Date(r.createdAt).toLocaleString("en-GB")));
+      if(r.guestNames&&r.guestNames.length){
+        var list=element("ol","attendees");
+        for(var name of r.guestNames)list.appendChild(element("li","",name));
+        left.appendChild(list);
+      }
+      if(r.requirements)left.appendChild(element("p","requirements","Special requirements: "+r.requirements));
+      row.appendChild(left);
+      var actions=element("div","actions");
+      for(var status of ["pending","verified","rejected"]) {
+        var b=element("button",r.status===status?"active":"",status==="verified"?"Verify":status==="rejected"?"Reject":"Pending");
+        b.type="button";b.disabled=r.status===status;
+        b.addEventListener("click",(function(id,decision){
+          return function(){review(id,decision);};
+        })(r.id,status));
+        actions.appendChild(b);
+      }
+      row.appendChild(actions);records.appendChild(row);
+    }
+    if(!n)records.appendChild(element("p","note","No responses match this filter."));
+  }
+  async function load(){
+    if(running)return;running=true;
+    try{
+      var data=await send("/api/admin/rsvps","GET");
+      current=data.records||[];card("groom",data.totals.Groom);card("bride",data.totals.Bride);
+      panel.hidden=false;msg.hidden=true;render();
+    }catch(e){message(e.message||"Could not load RSVPs.");}
+    finally{running=false;}
+  }
+  async function review(id,status){
+    if(running)return;
+    if(status==="rejected"&&!confirm("Reject this family response? This excludes them from the headcount."))return;
+    running=true;
+    try{await send("/api/admin/review","POST",{id,status});running=false;await load();}
+    catch(e){message(e.message||"Could not update RSVP.");running=false;}
+  }
+  document.getElementById("load").addEventListener("click",load);
+  document.getElementById("refresh").addEventListener("click",load);
+  filter.addEventListener("change",render);
+})();
+</script>
+</body>
+</html>
