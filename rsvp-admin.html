@@ -57,7 +57,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .actions button.remove-family:hover{background:#f9e8e6}
 .message{background:#f3e7df;color:#794957;padding:13px 15px;margin:0;grid-column:1/-1;font-size:12px;line-height:1.65}
 .message.ok{background:#ecf3e9;color:#3c573d}
-.message[hidden],#data[hidden]{display:none}
+.message[hidden],#data[hidden],#quickSummary[hidden]{display:none!important}
+.quick-summary{margin:0 0 23px;padding:20px;background:#fffdf8;border:1px solid #dcbf9f;box-shadow:0 5px 18px rgba(99,57,75,.045)}
+.quick-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.quick-head h2{margin:0;font-size:27px}
+.quick-summary .cards{margin:14px 0}
+.quick-status{font-size:11px;color:var(--muted);margin:8px 0}
+.forget{font-size:10px;letter-spacing:.02em;background:#fff9f0;color:#754252;border:1px solid #d6bfb0}
+.forget:hover{background:#f7ebe3}
 .toolbar{display:flex;flex-wrap:wrap;gap:13px;align-items:center;margin:20px 0}
 .toolbar select{width:auto}
 .toolbar span{color:var(--muted);font-size:11px}
@@ -72,6 +79,18 @@ a{color:var(--ink)}
   <div class="install-hint" id="installHint"><strong>Make this your iPhone app:</strong> Open this page in Safari, tap Share, select Add to Home Screen and keep Open as Web App switched on.</div>
   <h1>Shoeb <span style="color:#aa8552">&amp;</span> Fabbiha</h1>
   <p class="sub">RSVP guest management · White Abbey Ballroom · 31 March 2027</p>
+  <section class="quick-summary" id="quickSummary" hidden aria-label="Saved, read-only guest headcount">
+    <div class="quick-head">
+      <div><p class="label">Remembered on this iPhone · totals only</p><h2>Live guest headcount</h2></div>
+      <button id="forgetQuick" class="forget" type="button">Forget this device</button>
+    </div>
+    <p id="quickStatus" class="quick-status" role="status" aria-live="polite">Loading your saved headcount access…</p>
+    <div class="cards">
+      <div class="card" id="quickGroom"><p class="label">Groom's side · Submitted</p><strong>— / 200</strong><div class="details"></div></div>
+      <div class="card" id="quickBride"><p class="label">Bride's side · Submitted</p><strong>— / 200</strong><div class="details"></div></div>
+    </div>
+    <p class="note">These totals update only when an RSVP is successfully submitted. To see family names, verify guests or remove a family, enter your private admin token below.</p>
+  </section>
   <div class="auth">
     <div>
       <label for="endpoint">Private database API address</label>
@@ -85,7 +104,7 @@ a{color:var(--ink)}
     <button id="load" type="button">View RSVPs</button>
     <p id="message" class="message" role="status" aria-live="polite">Enter your private admin token, then tap View RSVPs.</p>
   </div>
-  <p class="secure-note">Your guest list and headcount stay hidden until you enter the private administrator token. For your privacy, the dashboard locks whenever you leave the app. No guest data or token is saved on your phone.</p>
+  <p class="secure-note">Enter your private admin token once in this iPhone app to remember read-only headcount access for 30 days. Your actual admin token, guest names and contact details are never saved locally. Full guest management locks when you leave the app and still needs your private token. You can remove saved headcount access with “Forget this device”.</p>
   <section id="data" hidden>
     <div class="cards">
       <div class="card" id="groom"><p class="label">Groom's side · Submitted</p><strong>0 / 200</strong><div class="details"></div></div>
@@ -107,8 +126,12 @@ a{color:var(--ink)}
   var endpoint=document.getElementById("endpoint"),token=document.getElementById("token"),msg=document.getElementById("message");
   var records=document.getElementById("records"),panel=document.getElementById("data"),filter=document.getElementById("filter");
   var current=[],running=false,authEpoch=0,activeController=null,loadButton=document.getElementById("load");
+  var quick=document.getElementById("quickSummary"),quickStatus=document.getElementById("quickStatus");
+  var quickEpoch=0,quickController=null;
+  var HEADCOUNT_STORAGE_KEY="sf-rsvp-headcount-readonly-v1";
+  var OFFICIAL_API="https://shoeb-fabbiha-rsvp.kingshoeb99.workers.dev";
   // Fallback is a PUBLIC API address only. Never include a secret in this file.
-  endpoint.value=(window.WALIMA_RSVP_API_URL||"https://shoeb-fabbiha-rsvp.kingshoeb99.workers.dev").replace(/\/+$/,"");
+  endpoint.value=(window.WALIMA_RSVP_API_URL||OFFICIAL_API).replace(/\/+$/,"");
   function element(tag,cls,content){
     var n=document.createElement(tag);if(cls)n.className=cls;
     if(content!==undefined)n.textContent=String(content);return n;
@@ -129,6 +152,78 @@ a{color:var(--ink)}
     if(resp.status===401)throw Error("Admin token not recognised. Check the saved ADMIN_TOKEN secret and try again.");
     if(!resp.ok||!data.ok)throw Error(data.error||"The request failed.");
     return data;
+  }
+  // Only the 30-day, headcount-only credential may be remembered in this
+  // browser. NEVER persist ADMIN_TOKEN, guest records or contact information.
+  function storedHeadcountAccess(){
+    try{
+      var raw=localStorage.getItem(HEADCOUNT_STORAGE_KEY);
+      if(!raw)return null;
+      var access=JSON.parse(raw);
+      if(!access||typeof access.token!=="string"||access.token.length>1200||
+          typeof access.expiresAt!=="string"||
+          !(Date.parse(access.expiresAt)>Date.now())){
+        localStorage.removeItem(HEADCOUNT_STORAGE_KEY);
+        return null;
+      }
+      return access;
+    }catch(_){return null;}
+  }
+  function saveHeadcountAccess(access){
+    if(!access||typeof access.token!=="string"||typeof access.expiresAt!=="string"
+       ||!(Date.parse(access.expiresAt)>Date.now()))return false;
+    try{
+      localStorage.setItem(HEADCOUNT_STORAGE_KEY,JSON.stringify({
+        token:access.token,expiresAt:access.expiresAt
+      }));
+      return true;
+    }catch(_){return false;}
+  }
+  function forgetHeadcountAccess(){
+    quickEpoch++;
+    if(quickController)quickController.abort();
+    quickController=null;
+    try{localStorage.removeItem(HEADCOUNT_STORAGE_KEY);}catch(_){}
+    quick.hidden=true;
+  }
+  async function autoHeadcount(){
+    if(document.hidden || !panel.hidden)return;
+    var access=storedHeadcountAccess();
+    if(!access){quick.hidden=true;return;}
+    var attempt=++quickEpoch;
+    if(quickController)quickController.abort();
+    var controller=new AbortController();quickController=controller;
+    quick.hidden=false;
+    quickStatus.textContent="Refreshing your saved headcount…";
+    var timer=setTimeout(function(){controller.abort();},14000);
+    try{
+      // Never send saved credentials to an editable URL or third-party domain.
+      var response=await fetch(OFFICIAL_API+"/api/headcount",{
+        method:"GET",headers:{"Authorization":"Bearer "+access.token},
+        cache:"no-store",signal:controller.signal
+      });
+      if(attempt!==quickEpoch||document.hidden)return;
+      if(response.status===401){
+        forgetHeadcountAccess();
+        message("Saved headcount access expired. Enter your private admin token once to renew it for 30 days.");
+        return;
+      }
+      var data=await response.json();
+      if(!response.ok||!data.ok)throw Error(data.error||"Headcount could not be loaded.");
+      if(attempt!==quickEpoch||document.hidden)return;
+      card("quickGroom",data.totals.Groom);
+      card("quickBride",data.totals.Bride);
+      quickStatus.textContent="Up to date · "+new Date().toLocaleString("en-GB")+" · read-only access expires "+
+        new Date(access.expiresAt).toLocaleDateString("en-GB");
+    }catch(e){
+      if(attempt!==quickEpoch||document.hidden)return;
+      quickStatus.textContent=(e && e.name==="AbortError")
+        ?"Headcount request timed out. Reopen the app to retry."
+        :"Could not refresh headcounts. Check your connection and reopen the app.";
+    }finally{
+      clearTimeout(timer);
+      if(quickController===controller)quickController=null;
+    }
   }
   function card(id,t){
     var root=document.getElementById(id);
@@ -191,12 +286,17 @@ a{color:var(--ink)}
       // private guest data or replace the lock screen.
       if(attempt!==authEpoch || document.hidden)return;
       current=data.records||[];
+      var remembered=saveHeadcountAccess(data.headcountSession);
+      if(quickController)quickController.abort();
+      ++quickEpoch;
+      quick.hidden=true;
       card("groom",data.totals.Groom);card("bride",data.totals.Bride);
       panel.hidden=false;
       render();
-      message(current.length
+      var loaded=current.length
         ?"Connected securely. "+current.length+" family response"+(current.length===1?"":"s")+" found."
-        :"Connected securely. No RSVPs have been received yet; both headcounts start at zero.",true);
+        :"Connected securely. No RSVPs have been received yet; both headcounts start at zero.";
+      message(loaded+(remembered?" Headcounts will open automatically on this iPhone for 30 days.":" Your private browser settings prevented saving quick headcount access."),true);
       if(panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
     }catch(e){
       if(attempt!==authEpoch || document.hidden)return;
@@ -250,14 +350,26 @@ a{color:var(--ink)}
     current=[];
     panel.hidden=true;
     records.replaceChildren();
-    message("Dashboard locked for privacy. Enter your private admin token to view the latest headcounts.");
+    ++quickEpoch;
+    if(quickController)quickController.abort();
+    quickController=null;
+    quick.hidden=true;
+    message("Guest management locked for privacy. Saved headcounts will reload when you reopen the app.");
   }
-  document.addEventListener("visibilitychange",function(){if(document.hidden)lockDashboard();});
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden)lockDashboard();else autoHeadcount();
+  });
   window.addEventListener("pagehide",lockDashboard);
+  window.addEventListener("pageshow",autoHeadcount);
   if(window.navigator.standalone){document.getElementById("installHint").hidden=true;}
+  document.getElementById("forgetQuick").addEventListener("click",function(){
+    forgetHeadcountAccess();
+    message("Remembered headcount access cleared from this iPhone. Enter your admin token if you want to enable it again.");
+  });
   document.getElementById("load").addEventListener("click",load);
   document.getElementById("refresh").addEventListener("click",load);
   filter.addEventListener("change",render);
+  autoHeadcount();
 })();
 </script>
 </body>
