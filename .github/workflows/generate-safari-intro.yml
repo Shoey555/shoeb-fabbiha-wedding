@@ -1,4 +1,4 @@
-name: Generate Safari animated intro (24 fps)
+name: Generate Safari animated intro (24 fps, once)
 on:
   workflow_dispatch:
   push:
@@ -24,11 +24,24 @@ jobs:
           ffmpeg -nostdin -y -hide_banner -loglevel error \
             -i bismillah-mobile-hd.mp4 \
             -vf "fps=24,scale=540:-2:flags=lanczos" \
-            -an -loop 0 -c:v libwebp_anim \
+            -an -loop 1 -c:v libwebp_anim \
             -quality 59 -compression_level 5 \
             bismillah-intro-safari.webp
           test -s bismillah-intro-safari.webp
           file bismillah-intro-safari.webp
+          # Confirm WebP ANIM loop count: 1 means play one time, 0 means forever.
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          blob=Path("bismillah-intro-safari.webp").read_bytes()
+          start=blob.find(b"ANIM")
+          assert start>=0, "Animated WebP ANIM chunk missing"
+          length=struct.unpack_from("<I",blob,start+4)[0]
+          assert length>=6, "Malformed ANIM chunk"
+          loop=struct.unpack_from("<H",blob,start+8+4)[0]
+          assert loop==1, f"Expected play-once WebP; got loop={loop}"
+          print("Verified animation plays once (ANIM loop=1)")
+          PY
           ffprobe -v error -show_entries stream=avg_frame_rate,duration,width,height -of default=noprint_wrappers=1 bismillah-intro-safari.webp || true
           ls -lh bismillah-intro-safari.webp
       - name: Commit generated Safari asset to main
