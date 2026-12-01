@@ -42,6 +42,8 @@ function validation(body) {
   if(attendance==="no"&&names.length!==0)throw Error("Please remove names for a declined RSVP.");
   if(names.some(n=>n.length<2||n.length>100))throw Error("Every attendee needs a full name.");
   if(new Set(names.map(n=>n.toLocaleLowerCase())).size!==names.length)throw Error("Please enter each attendee only once.");
+  if(attendance==="yes"&&!names.some(n=>n.toLocaleLowerCase()===contactName.toLocaleLowerCase()))
+    throw Error("Please include the person completing this RSVP in the attending guest names.");
   return {attendance,side,contactName,phone,normalizedPhone,
     requirements:attendance==="yes"?requirements:"",names};
 }
