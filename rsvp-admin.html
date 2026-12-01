@@ -296,7 +296,12 @@ a{color:var(--ink)}
       var loaded=current.length
         ?"Connected securely. "+current.length+" family response"+(current.length===1?"":"s")+" found."
         :"Connected securely. No RSVPs have been received yet; both headcounts start at zero.";
-      message(loaded+(remembered?" Headcounts will open automatically on this iPhone for 30 days.":" Your private browser settings prevented saving quick headcount access."),true);
+      var saveMessage=remembered
+        ?" Headcounts will open automatically on this iPhone for 30 days."
+        :(data.headcountSession
+          ?" This iPhone did not allow saved headcount access. Please check browser storage settings."
+          :" Cloudflare has not yet deployed the read-only headcount feature. Check your Worker deployment.");
+      message(loaded+saveMessage,true);
       if(panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
     }catch(e){
       if(attempt!==authEpoch || document.hidden)return;
