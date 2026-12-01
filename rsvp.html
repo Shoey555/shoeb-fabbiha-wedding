@@ -126,7 +126,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
       <div id="attendingDetails">
         <div class="group">
           <label for="partySize"><div class="number">04 / Family headcount</div><span class="group-title">How many people will attend?</span></label>
-          <p class="group-hint">Include everyone attending from your family, including yourself if you are coming. Only include guests who have been invited.</p>
+          <p class="group-hint">Include yourself in the total and list your own name among the guests. Only include invited family members.</p>
           <select id="partySize" name="partySize" required>
             <option value="1">1 guest</option><option value="2">2 guests</option><option value="3">3 guests</option>
             <option value="4">4 guests</option><option value="5">5 guests</option><option value="6">6 guests</option>
@@ -139,9 +139,9 @@ input::placeholder,textarea::placeholder{color:#a38e91}
         <div class="group">
           <div class="number">05 / Guest names</div>
           <span class="group-title">Names of everyone attending</span>
-          <p class="group-hint">Enter one full name per person. For example, a family of five would enter Sohel Ahmed, Salima Begum, Shoeb Ahmed, Rajina Akthar and Raqib Ahmed.</p>
+          <p class="group-hint">Include your own full name as the person completing this form. For example, a family of four: Sohel Ahmed, Salima Begum, Rajina Akthar and Raqib Ahmed.</p>
           <div class="guest-list" id="guestList" aria-live="polite"></div>
-          <p class="helper">Please make sure every invited person attending is listed by their full name.</p>
+          <p class="helper">Please list all four people if you select four, including the person completing this form.</p>
         </div>
       </div>
       <div class="section-line" aria-hidden="true"></div>
@@ -243,6 +243,7 @@ input::placeholder,textarea::placeholder{color:#a38e91}
    if(yes&&(names.length!==Number(size.value)||names.some(function(x){return x.length<2}))){throw Error("Please enter one full name for every attending guest.");}
    var keys=names.map(function(x){return x.toLocaleLowerCase()});
    if(new Set(keys).size!==keys.length){throw Error("Each attending guest must have a different full name.");}
+   if(yes&&keys.indexOf(contactName.toLocaleLowerCase())===-1){throw Error("Please include your own full name, as the person completing this RSVP, among the attending guests.");}
    if(!yes&&answer()!=="no"){throw Error("Please confirm whether your family will attend.");}
    return {attendance:answer(),side:side(),contactName:contactName,phone:phone,guestNames:names,requirements:yes?document.getElementById("requirements").value.trim():"",companyWebsite:document.getElementById("companyWebsite").value};
  }
