@@ -53,6 +53,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-content:start;justify-content:flex-end}
 .actions button{font-size:10px;min-height:36px;padding:8px 10px}
 .actions button.active{background:var(--gold)}
+.actions button.remove-family{background:#fff6f0;color:#8f334b;border:1px solid #d5a4a0;letter-spacing:.02em}
+.actions button.remove-family:hover{background:#f9e8e6}
 .message{background:#f3e7df;color:#794957;padding:13px 15px;margin:0;grid-column:1/-1;font-size:12px;line-height:1.65}
 .message.ok{background:#ecf3e9;color:#3c573d}
 .message[hidden],#data[hidden]{display:none}
@@ -86,8 +88,8 @@ a{color:var(--ink)}
   <p class="secure-note">Your guest list and headcount stay hidden until you enter the private administrator token. For your privacy, the dashboard locks whenever you leave the app. No guest data or token is saved on your phone.</p>
   <section id="data" hidden>
     <div class="cards">
-      <div class="card" id="groom"><p class="label">Groom's side</p><strong>0 / 200</strong><div class="details"></div></div>
-      <div class="card" id="bride"><p class="label">Bride's side</p><strong>0 / 200</strong><div class="details"></div></div>
+      <div class="card" id="groom"><p class="label">Groom's side · Submitted</p><strong>0 / 200</strong><div class="details"></div></div>
+      <div class="card" id="bride"><p class="label">Bride's side · Submitted</p><strong>0 / 200</strong><div class="details"></div></div>
     </div>
     <div class="toolbar">
       <h2 style="margin-right:auto">Family responses</h2>
@@ -95,7 +97,7 @@ a{color:var(--ink)}
       <button id="refresh" type="button">Refresh</button>
     </div>
     <div id="records"></div>
-    <p class="note">Each listed attendee contributes one person to the submitted headcount. Verified places are counted separately, so you can review invitations against the agreed 200 places per side. Declines count as zero attendees.</p>
+    <p class="note">The large numbers show only guests in successfully submitted RSVPs (excluding rejected families). Pending and verified are shown separately. Declines count as zero. Remove family permanently deletes that family's RSVP and all individual names, and immediately reduces the submitted count.</p>
   </section>
 </main>
 <script src="rsvp-config.js"></script>
@@ -130,10 +132,10 @@ a{color:var(--ink)}
   }
   function card(id,t){
     var root=document.getElementById(id);
-    root.querySelector("strong").textContent=t.verified+" / "+t.capacity;
-    root.querySelector("strong").className=t.verified>t.capacity?"warning":"";
+    root.querySelector("strong").textContent=t.submitted+" / "+t.capacity;
+    root.querySelector("strong").className=t.submitted>t.capacity?"warning":"";
     var d=root.querySelector(".details");d.textContent="";
-    for(var x of [["Submitted",t.submitted],["Pending",t.pending],["Declined families",t.declined]]) {
+    for(var x of [["Verified",t.verified],["Pending",t.pending],["Declined families",t.declined]]) {
       d.appendChild(element("span","",x[0]+": "+x[1]));
     }
   }
@@ -166,6 +168,12 @@ a{color:var(--ink)}
         })(r.id,status));
         actions.appendChild(b);
       }
+      var remove=element("button","remove-family","Remove family");
+      remove.type="button";remove.setAttribute("aria-label","Permanently remove "+r.contactName+" and their family's RSVP");
+      remove.addEventListener("click",(function(id,name,count,whichSide){
+        return function(){removeFamily(id,name,count,whichSide);};
+      })(r.id,r.contactName,r.count,r.side));
+      actions.appendChild(remove);
       row.appendChild(actions);records.appendChild(row);
     }
     if(!n)records.appendChild(element("p","note","No responses match this filter."));
@@ -212,6 +220,24 @@ a{color:var(--ink)}
     running=true;
     try{await send("/api/admin/review","POST",{id,status});running=false;await load();}
     catch(e){message(e.message||"Could not update RSVP.");running=false;}
+  }
+  async function removeFamily(id,contactName,count,whichSide){
+    if(running)return;
+    var confirmation=prompt("PERMANENT REMOVAL\\n\\nRemove "+contactName+" ("+whichSide+"'s side, "+count+" guest"+(count===1?"":"s")+")?\\n\\nThis deletes the family response and EVERY attendee name and removes them from the headcount. They may submit a new RSVP afterward.\\n\\nType REMOVE to confirm:");
+    if(confirmation===null)return;
+    if(confirmation.trim()!=="REMOVE"){message("Family was not removed. Type REMOVE exactly to confirm.");return;}
+    var attempt=authEpoch;
+    running=true;message("Removing "+contactName+" and their guest records…");
+    try{
+      await send("/api/admin/delete","POST",{id:id,confirmName:contactName});
+      if(attempt!==authEpoch||document.hidden)return;
+      running=false;
+      await load();
+      if(attempt+1===authEpoch && !document.hidden)
+        message(contactName+" and their family have been permanently removed. Submitted headcounts have been updated.",true);
+    }catch(e){
+      if(attempt===authEpoch&&!document.hidden)message(e.message||"Could not remove this family.");
+    }finally{running=false;}
   }
   function lockDashboard(){
     // Never leave family names, phone numbers, or access tokens visible in the
