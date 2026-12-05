@@ -1077,66 +1077,6 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
  for(var i=0;i<links.length;i++)links[i].addEventListener('click',close);
 })();
 </script>
-<!-- Optional official Maher Zain vocals-only recording; no downloaded audio or hidden video -->
-<style id="nasheed-vocals-player-20261205">
-.nasheed-dock{position:fixed;z-index:84;right:max(12px,env(safe-area-inset-right,12px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
-.nasheed-dock>*{pointer-events:auto}
-.nasheed-toggle{display:inline-flex;align-items:center;gap:8px;min-height:45px;padding:10px 17px;border-radius:999px;border:1px solid #b88d55;background:linear-gradient(130deg,#fff5d8,#e5be77 53%,#ffefbf);color:#592b3e;box-shadow:0 5px 23px rgba(69,35,50,.21),inset 0 1px 0 rgba(255,255,255,.72);font:800 11px/1.4 "DM Sans",Arial,sans-serif;letter-spacing:.06em;cursor:pointer}
-.nasheed-toggle:hover{background:#fff0ca}
-.nasheed-panel{width:min(320px,calc(100vw - 24px));padding:13px;border:1px solid #d5b886;border-radius:13px;background:#fffbf5;color:#6d3c50;box-shadow:0 16px 45px rgba(49,24,35,.23)}
-.nasheed-panel[hidden]{display:none!important}
-.nasheed-panel h2{font:500 25px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 4px}
-.nasheed-artist{font:600 10px/1.5 "DM Sans",Arial,sans-serif;color:#806676;margin:0 0 10px}
-.nasheed-frame{width:100%;height:220px;min-height:200px;border:0;display:block;background:#321d28}
-.nasheed-note{font:400 10px/1.55 "DM Sans",Arial,sans-serif;color:#836873;margin:10px 0 3px}
-.nasheed-source{font:700 10px/1.4 "DM Sans",Arial,sans-serif;color:#713b4c;text-underline-offset:3px}
-@media(max-width:320px){.nasheed-panel{padding:10px}.nasheed-dock{right:8px}}
-</style>
-<div class="nasheed-dock" aria-label="Optional vocals-only nasheed">
- <section id="nasheedPanel" class="nasheed-panel" aria-label="Official vocals-only recording" hidden>
-  <h2>For the Rest of My Life</h2>
-  <p class="nasheed-artist">Maher Zain · Vocals Only</p>
-  <div id="nasheedEmbed"></div>
-  <p class="nasheed-note">Tap play on the video if your browser doesn't start it automatically. Closing this player stops the sound.</p>
-  <a class="nasheed-source" href="https://www.youtube.com/watch?v=AXsKgDXI3ZU" target="_blank" rel="noopener noreferrer">Official vocals-only lyric video</a>
- </section>
- <button id="nasheedToggle" class="nasheed-toggle" type="button" aria-expanded="false" aria-controls="nasheedPanel" aria-label="Open optional nasheed player"><span aria-hidden="true">♫</span><span id="nasheedToggleLabel">Play Nasheed</span></button>
-</div>
-<script id="nasheed-vocals-script-20261205">
-(function(){
- "use strict";
- var button=document.getElementById("nasheedToggle");
- var label=document.getElementById("nasheedToggleLabel");
- var panel=document.getElementById("nasheedPanel");
- var embed=document.getElementById("nasheedEmbed");
- if(!button||!panel||!embed||!label)return;
- function stop(){
-   embed.replaceChildren();
-   panel.hidden=true;
-   button.setAttribute("aria-expanded","false");
-   button.setAttribute("aria-label","Open optional nasheed player");
-   label.textContent="Play Nasheed";
- }
- button.addEventListener("click",function(){
-   if(!panel.hidden){stop();return;}
-   panel.hidden=false;
-   var frame=document.createElement("iframe");
-   frame.className="nasheed-frame";
-   frame.title="Maher Zain – For the Rest of My Life (Vocals Only), official lyric video";
-   frame.width=282;
-   frame.height=220;
-   frame.setAttribute("allow","autoplay; encrypted-media; picture-in-picture");
-   frame.setAttribute("allowfullscreen","");
-   frame.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
-   frame.src="https://www.youtube-nocookie.com/embed/AXsKgDXI3ZU?autoplay=1&playsinline=1&rel=0";
-   embed.appendChild(frame);
-   button.setAttribute("aria-expanded","true");
-   button.setAttribute("aria-label","Close nasheed player and stop playback");
-   label.textContent="Stop Nasheed";
- });
- window.addEventListener("pagehide",stop);
-})();
-</script>
 
 </body>
 </html>
