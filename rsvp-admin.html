@@ -410,12 +410,13 @@ a{color:var(--ink)}
     token.value="";
     current=[];
     panel.hidden=true;
+    loginPanel.hidden=false;
     records.replaceChildren();
     ++quickEpoch;
     if(quickController)quickController.abort();
     quickController=null;
     quick.hidden=true;
-    message("Guest details cleared for privacy. Your remembered RSVP login will reopen the dashboard when you return.");
+    message("Guest details cleared for privacy. If this iPhone has a saved login, the private dashboard will reopen automatically.");
   }
   document.addEventListener("visibilitychange",function(){
     if(document.hidden)lockDashboard();else autoLaunch();
