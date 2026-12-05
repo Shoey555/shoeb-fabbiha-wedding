@@ -7,6 +7,7 @@ const ORIGIN = "https://shoey555.github.io";
 const DEADLINE = "2027-02-20T23:59:59.000Z";
 const MAX_PARTY = 15;
 const HEADCOUNT_SESSION_DAYS = 30;
+const ADMIN_SESSION_DAYS = 30;
 function json(data,status=200,origin="") {
   const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",
     "X-Content-Type-Options":"nosniff","Vary":"Origin"};
@@ -128,6 +129,48 @@ async function authorisedHeadcount(request,env) {
       payload.exp<=Date.now()+HEADCOUNT_SESSION_DAYS*24*60*60*1000;
   } catch(_) {return false;}
 }
+// A separate scoped admin session permits 30-day sign-in on the owner's own
+// device without storing the master ADMIN_TOKEN in browser storage. Sessions
+// become invalid when ADMIN_TOKEN rotates, and are never extended by refresh.
+function adminSigningKey(env) {
+  if(typeof env.ADMIN_TOKEN!=="string" || env.ADMIN_TOKEN.length<32)
+    throw Error("Admin access is not configured.");
+  return crypto.subtle.importKey(
+    "raw",new TextEncoder().encode("sf-rsvp-admin-v1:"+env.ADMIN_TOKEN),
+    {name:"HMAC",hash:"SHA-256"},false,["sign","verify"]
+  );
+}
+async function createAdminSession(env) {
+  const exp=Date.now()+ADMIN_SESSION_DAYS*24*60*60*1000;
+  const payload={v:1,scope:"admin",exp,nonce:crypto.randomUUID()};
+  const encoded=toB64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signature=new Uint8Array(await crypto.subtle.sign(
+    "HMAC",await adminSigningKey(env),new TextEncoder().encode(encoded)
+  ));
+  return {token:encoded+"."+toB64url(signature),expiresAt:new Date(exp).toISOString()};
+}
+async function authorisedAdminSession(request,env) {
+  const auth=request.headers.get("Authorization")||"";
+  if(!auth.startsWith("Bearer "))return false;
+  const parts=auth.slice(7).split(".");
+  if(parts.length!==2 || parts[0].length>512 || parts[1].length!==43 ||
+     !/^[A-Za-z0-9_-]+$/.test(parts[0]) ||
+     !/^[A-Za-z0-9_-]+$/.test(parts[1]))return false;
+  try {
+    const verified=await crypto.subtle.verify(
+      "HMAC",await adminSigningKey(env),fromB64url(parts[1]),
+      new TextEncoder().encode(parts[0])
+    );
+    if(!verified)return false;
+    const payload=JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
+    return payload.v===1 && payload.scope==="admin" &&
+      Number.isFinite(payload.exp) && payload.exp>Date.now() &&
+      payload.exp<=Date.now()+ADMIN_SESSION_DAYS*24*60*60*1000;
+  } catch(_) {return false;}
+}
+async function authorisedAdmin(request,env) {
+  return authorised(request,env) || await authorisedAdminSession(request,env);
+}
 // Count ONLY submitted database rows. Never expose names, phone numbers,
 // family IDs, diet/accessibility notes, or any other personal information.
 async function headcount(env,origin) {
@@ -149,7 +192,7 @@ async function headcount(env,origin) {
   }
   return json({ok:true,totals},200,origin);
 }
-async function dashboard(env,origin) {
+async function dashboard(env,origin,issueAdminSession=false) {
   if(!env.DB)return json({ok:false,error:"Database not configured."},503,origin);
   const [f,g]=await Promise.all([
     env.DB.prepare("SELECT id,side,attendance,contact_name,phone,party_size,requirements,status,created_at FROM rsvp_households ORDER BY created_at DESC").all(),
@@ -176,8 +219,12 @@ async function dashboard(env,origin) {
     if(h.status==="verified")t.verified+=h.count;
     if(h.status==="pending")t.pending+=h.count;
   }
-  const headcountSession=await createHeadcountSession(env);
-  return json({ok:true,totals,records,headcountSession},200,origin);
+  // Only a master-token login may issue or renew a full-access session.
+  // Ordinary signed-session refreshes cannot silently extend their expiry.
+  const headcountSession=issueAdminSession?await createHeadcountSession(env):undefined;
+  const adminSession=issueAdminSession?await createAdminSession(env):undefined;
+  return json({ok:true,totals,records,...(headcountSession?{headcountSession}:{}),
+    ...(adminSession?{adminSession}:{})},200,origin);
 }
 async function review(request,env,origin) {
   if(!env.DB)return json({ok:false,error:"Database not configured."},503,origin);
@@ -226,8 +273,10 @@ export default {
     try{
       if(path==="/api/rsvp"&&request.method==="POST")return await receive(request,env,origin);
       if(path==="/api/admin/rsvps"&&request.method==="GET"){
-        if(!authorised(request,env))return json({ok:false,error:"Access denied."},401,origin);
-        return await dashboard(env,origin);
+        const masterTokenLogin=authorised(request,env);
+        if(!masterTokenLogin && !await authorisedAdminSession(request,env))
+          return json({ok:false,error:"Admin login expired. Please sign in again."},401,origin);
+        return await dashboard(env,origin,masterTokenLogin);
       }
       if(path==="/api/headcount"&&request.method==="GET"){
         if(!await authorisedHeadcount(request,env))
@@ -235,11 +284,13 @@ export default {
         return await headcount(env,origin);
       }
       if(path==="/api/admin/review"&&request.method==="POST"){
-        if(!authorised(request,env))return json({ok:false,error:"Access denied."},401,origin);
+        if(!await authorisedAdmin(request,env))
+          return json({ok:false,error:"Admin login expired. Please sign in again."},401,origin);
         return await review(request,env,origin);
       }
       if(path==="/api/admin/delete"&&request.method==="POST"){
-        if(!authorised(request,env))return json({ok:false,error:"Access denied."},401,origin);
+        if(!await authorisedAdmin(request,env))
+          return json({ok:false,error:"Admin login expired. Please sign in again."},401,origin);
         return await removeFamily(request,env,origin);
       }
       return json({ok:false,error:"Not found."},404,origin);
