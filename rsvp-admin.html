@@ -55,9 +55,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .actions button.active{background:var(--gold)}
 .actions button.remove-family{background:#fff6f0;color:#8f334b;border:1px solid #d5a4a0;letter-spacing:.02em}
 .actions button.remove-family:hover{background:#f9e8e6}
-.message{background:#f3e7df;color:#794957;padding:13px 15px;margin:0;grid-column:1/-1;font-size:12px;line-height:1.65}
+.message{background:#f3e7df;color:#794957;padding:13px 15px;margin:14px 0;font-size:12px;line-height:1.65}
 .message.ok{background:#ecf3e9;color:#3c573d}
-.message[hidden],#data[hidden],#quickSummary[hidden]{display:none!important}
+.message[hidden],#data[hidden],#quickSummary[hidden],.auth[hidden]{display:none!important}
 .quick-summary{margin:0 0 23px;padding:20px;background:#fffdf8;border:1px solid #dcbf9f;box-shadow:0 5px 18px rgba(99,57,75,.045)}
 .quick-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .quick-head h2{margin:0;font-size:27px}
@@ -89,22 +89,22 @@ a{color:var(--ink)}
       <div class="card" id="quickGroom"><p class="label">Groom's side · Submitted</p><strong>— / 200</strong><div class="details"></div></div>
       <div class="card" id="quickBride"><p class="label">Bride's side · Submitted</p><strong>— / 200</strong><div class="details"></div></div>
     </div>
-    <p class="note">These totals update only when an RSVP is successfully submitted. To see family names, verify guests or remove a family, enter your private admin token below.</p>
+    <p class="note">These totals update only when an RSVP is successfully submitted. Enter your admin token once below to remember full guest management on this iPhone.</p>
   </section>
-  <div class="auth">
+  <div class="auth" id="loginPanel">
     <div>
       <label for="endpoint">Private database API address</label>
-      <input id="endpoint" type="url" placeholder="https://your-worker.workers.dev" autocomplete="off" spellcheck="false">
+      <input id="endpoint" type="url" placeholder="https://your-worker.workers.dev" autocomplete="off" spellcheck="false" readonly>
     </div>
     <div>
       <label for="token">Private admin token</label>
       <input id="token" type="password" placeholder="Enter your ADMIN_TOKEN value" autocomplete="off" spellcheck="false" aria-describedby="token-help" minlength="32">
       <div id="token-help" class="secure-note" style="margin:7px 0 0">Enter the exact secret VALUE from Cloudflare (32+ characters), not its key or your Cloudflare password.</div>
     </div>
-    <button id="load" type="button">View RSVPs</button>
-    <p id="message" class="message" role="status" aria-live="polite">Enter your private admin token, then tap View RSVPs.</p>
+    <button id="load" type="button">Sign in &amp; remember this iPhone</button>
   </div>
-  <p class="secure-note">Enter your private admin token once in this iPhone app to remember read-only headcount access for 30 days. Your actual admin token, guest names and contact details are never saved locally. Full guest management locks when you leave the app and still needs your private token. You can remove saved headcount access with “Forget this device”.</p>
+  <p id="message" class="message" role="status" aria-live="polite">Sign in once to keep your private RSVP dashboard available on this iPhone for 30 days.</p>
+  <p class="secure-note">Sign in once to remember full RSVP management on this iPhone for 30 days. A time-limited access credential is stored on this device, not your original ADMIN_TOKEN. Family details are cleared from view when you close the app and securely reloaded when you reopen it. Anyone using your unlocked iPhone may access the dashboard while remembered access is active; use Sign out to clear it.</p>
   <section id="data" hidden>
     <div class="cards">
       <div class="card" id="groom"><p class="label">Groom's side · Submitted</p><strong>0 / 200</strong><div class="details"></div></div>
@@ -114,6 +114,7 @@ a{color:var(--ink)}
       <h2 style="margin-right:auto">Family responses</h2>
       <label for="filter">Show:</label><select id="filter"><option value="all">All responses</option><option value="Groom">Groom's side</option><option value="Bride">Bride's side</option><option value="pending">Pending review</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select>
       <button id="refresh" type="button">Refresh</button>
+      <button id="signOut" class="forget" type="button">Sign out · Forget this iPhone</button>
     </div>
     <div id="records"></div>
     <p class="note">The large numbers show only guests in successfully submitted RSVPs (excluding rejected families). Pending and verified are shown separately. Declines count as zero. Remove family permanently deletes that family's RSVP and all individual names, and immediately reduces the submitted count.</p>
@@ -125,10 +126,11 @@ a{color:var(--ink)}
   "use strict";
   var endpoint=document.getElementById("endpoint"),token=document.getElementById("token"),msg=document.getElementById("message");
   var records=document.getElementById("records"),panel=document.getElementById("data"),filter=document.getElementById("filter");
-  var current=[],running=false,authEpoch=0,activeController=null,loadButton=document.getElementById("load");
+  var current=[],running=false,authEpoch=0,activeController=null,loadButton=document.getElementById("load"),loginPanel=document.getElementById("loginPanel");
   var quick=document.getElementById("quickSummary"),quickStatus=document.getElementById("quickStatus");
   var quickEpoch=0,quickController=null;
   var HEADCOUNT_STORAGE_KEY="sf-rsvp-headcount-readonly-v1";
+  var ADMIN_STORAGE_KEY="sf-rsvp-admin-session-v1";
   var OFFICIAL_API="https://shoeb-fabbiha-rsvp.kingshoeb99.workers.dev";
   // Fallback is a PUBLIC API address only. Never include a secret in this file.
   endpoint.value=(window.WALIMA_RSVP_API_URL||OFFICIAL_API).replace(/\/+$/,"");
@@ -141,20 +143,65 @@ a{color:var(--ink)}
     if(!document.hidden && msg.scrollIntoView)msg.scrollIntoView({behavior:"smooth",block:"nearest"});
   }
   async function send(path,method,body,signal){
-    var base=endpoint.value.trim().replace(/\/+$/,"");
-    if(!/^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i.test(base))throw Error("Enter the live HTTPS API address.");
-    if(token.value.trim().length<32)throw Error("Your admin token is too short. It must be at least 32 characters and match the ADMIN_TOKEN secret VALUE in Cloudflare. If you created a shorter token, replace it there first.");
-    var headers={"Authorization":"Bearer "+token.value.trim()};
+    // Never send credentials to a user-editable address. This fixed endpoint is
+    // the only place permitted to receive private authorization headers.
+    var master=token.value.trim();
+    var usingMaster=master.length>=32;
+    var remembered=usingMaster?null:storedAdminAccess();
+    var bearer=usingMaster?master:(remembered?remembered.token:"");
+    if(!bearer)throw Error("Please enter your admin token once to remember this iPhone.");
+    var headers={"Authorization":"Bearer "+bearer};
     if(method!=="GET")headers["Content-Type"]="application/json";
-    var resp=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store",signal:signal});
+    var resp=await fetch(OFFICIAL_API+path,{
+      method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store",signal:signal
+    });
     var data;
-    try{data=await resp.json();}catch(_){throw Error("Cloudflare did not return an RSVP response. Check that the Production Worker URL is enabled.");}
-    if(resp.status===401)throw Error("Admin token not recognised. Check the saved ADMIN_TOKEN secret and try again.");
+    try{data=await resp.json();}catch(_){throw Error("Cloudflare did not return an RSVP response. Check the Production Worker URL.");}
+    if(resp.status===401){
+      if(!usingMaster){
+        forgetAdminAccess();
+        panel.hidden=true;
+        records.replaceChildren();
+        loginPanel.hidden=false;
+      }
+      throw Error(usingMaster?"Admin token not recognised. Check your secret in Cloudflare.":"Your remembered sign-in has expired. Enter your admin token again to renew it.");
+    }
     if(!resp.ok||!data.ok)throw Error(data.error||"The request failed.");
     return data;
   }
   // Only the 30-day, headcount-only credential may be remembered in this
   // browser. NEVER persist ADMIN_TOKEN, guest records or contact information.
+  // The 30-day admin session grants full access, so its credential must be
+  // treated as sensitive. Store it only on the owner's trusted iPhone.
+  // Never persist the original master ADMIN_TOKEN or guest records.
+  function storedAdminAccess(){
+    try{
+      var raw=localStorage.getItem(ADMIN_STORAGE_KEY);
+      if(!raw)return null;
+      var access=JSON.parse(raw);
+      if(!access || typeof access.token!=="string" ||
+         access.token.length>1200 || typeof access.expiresAt!=="string" ||
+         !(Date.parse(access.expiresAt)>Date.now())){
+        localStorage.removeItem(ADMIN_STORAGE_KEY);
+        return null;
+      }
+      return access;
+    }catch(_){return null;}
+  }
+  function saveAdminAccess(access){
+    if(!access||typeof access.token!=="string"||
+       typeof access.expiresAt!=="string"||
+       !(Date.parse(access.expiresAt)>Date.now()))return false;
+    try{
+      localStorage.setItem(ADMIN_STORAGE_KEY,JSON.stringify({
+        token:access.token,expiresAt:access.expiresAt
+      }));
+      return true;
+    }catch(_){return false;}
+  }
+  function forgetAdminAccess(){
+    try{localStorage.removeItem(ADMIN_STORAGE_KEY);}catch(_){}
+  }
   function storedHeadcountAccess(){
     try{
       var raw=localStorage.getItem(HEADCOUNT_STORAGE_KEY);
@@ -184,10 +231,11 @@ a{color:var(--ink)}
     if(quickController)quickController.abort();
     quickController=null;
     try{localStorage.removeItem(HEADCOUNT_STORAGE_KEY);}catch(_){}
+    forgetAdminAccess();
     quick.hidden=true;
   }
   async function autoHeadcount(){
-    if(document.hidden || !panel.hidden)return;
+    if(document.hidden || !panel.hidden || !!storedAdminAccess())return;
     var access=storedHeadcountAccess();
     if(!access){quick.hidden=true;return;}
     var attempt=++quickEpoch;
@@ -273,49 +321,57 @@ a{color:var(--ink)}
     }
     if(!n)records.appendChild(element("p","note","No responses match this filter."));
   }
-  async function load(){
-    if(running)return;
+  async function load(mode){
+    if(running || document.hidden)return;
+    var auto=(mode==="auto");
+    if(auto&&!storedAdminAccess())return;
     var attempt=++authEpoch;
-    running=true;loadButton.disabled=true;loadButton.textContent="Connecting securely…";
-    message("Connecting to your private RSVP dashboard…");
+    running=true;loadButton.disabled=true;
+    loadButton.textContent=auto?"Restoring secure session…":"Connecting securely…";
+    if(auto)loginPanel.hidden=true;
+    message(auto?"Opening your remembered RSVP dashboard…":"Connecting to your private RSVP dashboard…");
     var controller=new AbortController();activeController=controller;
     var timeout=setTimeout(function(){controller.abort();},14000);
     try{
       var data=await send("/api/admin/rsvps","GET",null,controller.signal);
-      // A request that finishes after the app was hidden must NEVER show
-      // private guest data or replace the lock screen.
       if(attempt!==authEpoch || document.hidden)return;
       current=data.records||[];
-      var remembered=saveHeadcountAccess(data.headcountSession);
+      var headcountSaved=data.headcountSession?saveHeadcountAccess(data.headcountSession):!!storedHeadcountAccess();
+      var fullSaved=data.adminSession?saveAdminAccess(data.adminSession):!!storedAdminAccess();
       if(quickController)quickController.abort();
       ++quickEpoch;
       quick.hidden=true;
       card("groom",data.totals.Groom);card("bride",data.totals.Bride);
       panel.hidden=false;
+      loginPanel.hidden=true;
       render();
+      // The master secret does not need to stay in the DOM after a successful
+      // login once the shorter-lived full-admin session has been issued.
+      if(fullSaved)token.value="";
       var loaded=current.length
         ?"Connected securely. "+current.length+" family response"+(current.length===1?"":"s")+" found."
         :"Connected securely. No RSVPs have been received yet; both headcounts start at zero.";
-      var saveMessage=remembered
-        ?" Headcounts will open automatically on this iPhone for 30 days."
-        :(data.headcountSession
-          ?" This iPhone did not allow saved headcount access. Please check browser storage settings."
-          :" Cloudflare has not yet deployed the read-only headcount feature. Check your Worker deployment.");
-      message(loaded+saveMessage,true);
-      if(panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
+      var savedMessage=fullSaved
+        ?" This iPhone will reopen the complete RSVP dashboard automatically until your remembered login expires."
+        :(data.adminSession
+          ?" This iPhone could not save the remembered login. Browser storage may be restricted."
+          :" Cloudflare has not deployed the full remembered-login feature yet. Your admin token is still required until the Worker is updated.");
+      message(loaded+savedMessage,true);
+      if(!auto && panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
     }catch(e){
       if(attempt!==authEpoch || document.hidden)return;
+      loginPanel.hidden=false;
       var err=(e && e.name==="AbortError")?
         "Cloudflare did not respond in time. Check that the Production workers.dev toggle is enabled.":
         (e && e.message==="Failed to fetch")?
         "Cannot connect to Cloudflare. Check that the Production workers.dev address is switched on, then try again.":
-        (e && e.message)||"Could not load RSVPs. Check the Worker address and admin token.";
+        (e && e.message)||"Could not load RSVPs. Check your connection and admin login.";
       message(err);
     }finally{
       clearTimeout(timeout);
       if(activeController===controller)activeController=null;
       if(attempt===authEpoch){
-        running=false;loadButton.disabled=false;loadButton.textContent="View RSVPs";
+        running=false;loadButton.disabled=false;loadButton.textContent="Sign in & remember this iPhone";
       }
     }
   }
@@ -359,22 +415,32 @@ a{color:var(--ink)}
     if(quickController)quickController.abort();
     quickController=null;
     quick.hidden=true;
-    message("Guest management locked for privacy. Saved headcounts will reload when you reopen the app.");
+    message("Guest details cleared for privacy. Your remembered RSVP login will reopen the dashboard when you return.");
   }
   document.addEventListener("visibilitychange",function(){
-    if(document.hidden)lockDashboard();else autoHeadcount();
+    if(document.hidden)lockDashboard();else autoLaunch();
   });
   window.addEventListener("pagehide",lockDashboard);
-  window.addEventListener("pageshow",autoHeadcount);
+  window.addEventListener("pageshow",autoLaunch);
   if(window.navigator.standalone){document.getElementById("installHint").hidden=true;}
-  document.getElementById("forgetQuick").addEventListener("click",function(){
+  function autoLaunch(){
+    if(document.hidden || running)return;
+    if(storedAdminAccess())load("auto");else autoHeadcount();
+  }
+  function signOut(){
     forgetHeadcountAccess();
-    message("Remembered headcount access cleared from this iPhone. Enter your admin token if you want to enable it again.");
-  });
-  document.getElementById("load").addEventListener("click",load);
-  document.getElementById("refresh").addEventListener("click",load);
+    token.value="";
+    lockDashboard();
+    loginPanel.hidden=false;
+    msg.hidden=false;
+    message("Signed out on this iPhone. Enter your private admin token to sign in again.");
+  }
+  document.getElementById("forgetQuick").addEventListener("click",signOut);
+  document.getElementById("signOut").addEventListener("click",signOut);
+  document.getElementById("load").addEventListener("click",function(){load("manual");});
+  document.getElementById("refresh").addEventListener("click",function(){load("manual");});
   filter.addEventListener("change",render);
-  autoHeadcount();
+  autoLaunch();
 })();
 </script>
 </body>
