@@ -1,76 +1,91 @@
-/* Shoeb & Fabbiha wedding soundtrack: starts after the Bismillah visual when the browser allows audible autoplay.
-   Audio must be supplied separately as a properly licensed website asset. */
+/* Shoeb & Fabbiha — background-only wedding nasheed.
+   Attempts audible playback only after the Bismillah cinematic has completed.
+   Browser autoplay policies may block sound until the next ordinary guest interaction.
+   Do not change the cinematic or the curtain transition. */
 (function(){
-"use strict";
-var FILE="For_The_Rest_Of_My_Life%20(1).mp3";
-var isIntro=!!document.getElementById("film");
-var root=document.documentElement;
-var started=false;
-var btn=document.createElement("button");
-btn.type="button";
-btn.className="sf-soundtrack-toggle";
-btn.setAttribute("aria-label","Play wedding nasheed");
-btn.hidden=true;
-btn.innerHTML='<span class="sf-soundtrack-icon" aria-hidden="true">♫</span><span class="sf-soundtrack-label">Play Nasheed</span>';
-var audio=document.createElement("audio");
-audio.src=FILE;
-audio.preload="none";
-audio.loop=true;
-audio.volume=0.18;
-audio.setAttribute("playsinline","");
-audio.setAttribute("aria-hidden","true");
-document.body.appendChild(audio);
-document.body.appendChild(btn);
-var label=btn.querySelector(".sf-soundtrack-label");
-function refresh(){
- if(audio.error){btn.hidden=true;return;}
- var playing=!audio.paused;
- var silent=audio.muted;
- label.textContent=!playing?"Play Nasheed":silent?"Unmute":"Mute";
- btn.setAttribute("aria-label",!playing?"Play wedding nasheed":silent?"Unmute wedding nasheed":"Mute wedding nasheed");
- btn.setAttribute("aria-pressed",playing&&!silent?"true":"false");
-}
-function begin(){
- if(started)return;
- started=true;
- // Check before requesting the recording: no broken control if the file has not yet been uploaded.
- fetch(FILE,{method:"HEAD",cache:"no-store"}).then(function(res){
-   if(!res.ok)return;
-   btn.hidden=false;
-   refresh();
-   var p=audio.play();
-   if(p && typeof p.then==="function")p.then(refresh).catch(refresh);
-   else refresh();
- }).catch(function(){/* Keep invitation usable if offline or track unavailable. */});
-}
-btn.addEventListener("click",function(){
- if(audio.paused || audio.muted){
-   audio.muted=false;
-   var p=audio.play();
-   if(p && typeof p.then==="function")p.then(refresh).catch(refresh);
-   else refresh();
- }else{
-   audio.muted=true;
-   refresh();
+ "use strict";
+ var file="For_The_Rest_Of_My_Life%20(1).mp3";
+ var root=document.documentElement;
+ var intro=document.getElementById("film");
+ var audio=document.createElement("audio");
+ var unlocked=false;
+ var active=false;
+ var attemptPending=false;
+ var retryInstalled=false;
+ audio.src=file;
+ audio.loop=true;
+ audio.volume=0.18;
+ audio.preload="none";
+ audio.setAttribute("playsinline","");
+ audio.setAttribute("aria-hidden","true");
+ audio.style.display="none";
+ document.body.appendChild(audio);
+
+ function retryOnInteraction(){
+   // Only an ordinary interaction can unlock sound in browsers that disallow autoplay.
+   if(active)tryPlay();
  }
-});
-audio.addEventListener("play",refresh);
-audio.addEventListener("pause",refresh);
-audio.addEventListener("error",refresh);
-if(isIntro){
- if(root.classList.contains("video-complete"))begin();
- else if(window.MutationObserver){
-   var observer=new MutationObserver(function(){
-     if(root.classList.contains("video-complete")){observer.disconnect();begin();}
-   });
-   observer.observe(root,{attributes:true,attributeFilter:["class"]});
- }else{
-   // Very old browsers: only activate after a genuine cinematic end.
-   document.getElementById("film").addEventListener("ended",begin);
+ function installRetry(){
+   if(retryInstalled)return;
+   retryInstalled=true;
+   document.addEventListener("touchend",retryOnInteraction,true);
+   document.addEventListener("pointerup",retryOnInteraction,true);
+   document.addEventListener("click",retryOnInteraction,true);
+   document.addEventListener("keydown",retryOnInteraction,true);
  }
-}else{
- // Invitation page: resume after navigation. A new page cannot bypass Safari's gesture policy.
- begin();
-}
-window.addEventListener("pagehide",function(){audio.pause();});
+ function removeRetry(){
+   if(!retryInstalled)return;
+   retryInstalled=false;
+   document.removeEventListener("touchend",retryOnInteraction,true);
+   document.removeEventListener("pointerup",retryOnInteraction,true);
+   document.removeEventListener("click",retryOnInteraction,true);
+   document.removeEventListener("keydown",retryOnInteraction,true);
+ }
+ function tryPlay(){
+   if(!active||document.visibilityState==="hidden"||!audio.paused||attemptPending)return;
+   attemptPending=true;
+   try{
+     var result=audio.play();
+     if(result && typeof result.then==="function"){
+       result.then(function(){
+         attemptPending=false;unlocked=true;removeRetry();
+       },function(){
+         attemptPending=false;
+         // Sound has been blocked; try again when the guest naturally interacts.
+         installRetry();
+       });
+     }else{
+       attemptPending=false;
+       if(!audio.paused){unlocked=true;removeRetry();}
+       else installRetry();
+     }
+   }catch(ignore){attemptPending=false;installRetry();}
+ }
+ function begin(){
+   if(active)return;
+   active=true;
+   tryPlay();
+ }
+ // Page 1 stays completely silent during Bismillah and its cinematic.
+ if(intro){
+   if(root.classList.contains("video-complete"))begin();
+   else if(window.MutationObserver){
+     var observer=new MutationObserver(function(){
+       if(root.classList.contains("video-complete")){
+         observer.disconnect();
+         begin();
+       }
+     });
+     observer.observe(root,{attributes:true,attributeFilter:["class"]});
+   }else{
+     intro.addEventListener("ended",begin);
+   }
+ }else{
+   // Page 2 is a separate document. Resume the loop as soon as browser allows.
+   begin();
+ }
+ document.addEventListener("visibilitychange",function(){
+   if(document.visibilityState==="visible" && active && (unlocked || retryInstalled))tryPlay();
+ });
+ window.addEventListener("pagehide",function(){audio.pause();});
 })();
