@@ -533,6 +533,9 @@ html.use-safari-intro-image.video-complete #filmSafariFallback{opacity:0}
   /* ES5-compatible script: no arrow functions, destructuring or Object.fromEntries,
      so older Safari / Android browsers can run the countdown and cinematic logic. */
   var root=document.documentElement;
+  // A Home return and a browser refresh should always show the opening scene.
+  try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(ignore){}
+  try{window.scrollTo(0,0);}catch(ignore){}
   var film=document.getElementById('film');
   var safariImage=document.getElementById('filmSafariFallback');
   var useSafariImage=root.classList.contains('use-safari-intro-image');
@@ -893,7 +896,10 @@ html.use-safari-intro-image.video-complete #filmSafariFallback{opacity:0}
     }
     safariImage.onload=start;
     safariImage.onerror=switchToVideo;
-    safariImage.src='bismillah-intro-safari.webp?v=24fps-once-20261201';
+    // Safari may retain the last frame of a one-shot WebP after Home or refresh.
+    // A unique image URL forces a fresh animated resource for this visit.
+    var replayNonce=Date.now().toString(36)+'-'+Math.floor(Math.random()*1000000);
+    safariImage.src='bismillah-intro-safari.webp?v=24fps-once-20261201&replay='+replayNonce;
     if(safariImage.complete && safariImage.naturalWidth>0)start();
     // If an image fails entirely on a slow or unsupported browser,
     // preserve access to the original video instead of trapping a guest.
@@ -947,7 +953,13 @@ html.use-safari-intro-image.video-complete #filmSafariFallback{opacity:0}
 
   }
   window.addEventListener('pageshow',function(e){
-    if(useSafariImage && root.classList.contains('use-safari-intro-image'))return;
+    if(useSafariImage && root.classList.contains('use-safari-intro-image')){
+      // A restored first page already has "done" set, so replay in a new document.
+      if(e.persisted){
+        try{window.location.reload();}catch(ignore){}
+      }
+      return;
+    }
     if(done || fallbackActive || !film.paused)return;
     if(e.persisted || autoplayDenied)showPlay('Tap to play the opening cinematic');
     else if(autoAttempts<3)play(false);
