@@ -14,8 +14,8 @@
  var retryInstalled=false;
  audio.src=file;
  audio.loop=true;
- audio.volume=0.18;
- audio.preload="none";
+ audio.volume=0.06;
+ audio.preload="auto";
  audio.setAttribute("playsinline","");
  audio.setAttribute("aria-hidden","true");
  audio.style.display="none";
