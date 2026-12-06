@@ -857,7 +857,7 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
     <header class="site-header" aria-label="Site header">
       <a class="brand" href="#welcome" aria-label="Shoeb and Fabbiha, top of page"><span class="brand-mark" aria-hidden="true"><span>S F</span></span><span class="brand-name">Shoeb &amp; Fabbiha</span></a>
       <nav class="nav" aria-label="Quick navigation">
-        <a class="nav-home" href="index.html" aria-label="Home — return to cinematic invitation"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+        <a class="nav-home" href="index.html?replay=1" aria-label="Home — return to cinematic invitation"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
         <a href="#welcome">Welcome</a>
         <a href="#celebration">Details</a>
         <a href="#schedule">Schedule</a>
@@ -1078,6 +1078,18 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
 })();
 </script>
 
-<script src="wedding-soundtrack.js?v=20261206-soft-stable" defer></script>
+<script>
+/* Always load a fresh Bismillah cinematic when guests return Home. */
+(function(){
+ var home=document.querySelector("a.nav-home");
+ if(!home)return;
+ home.addEventListener("click",function(event){
+   if(event.defaultPrevented||(typeof event.button==="number"&&event.button!==0)||
+      event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   home.href="index.html?replay="+Date.now().toString(36);
+ },false);
+})();
+</script>
+<script src="wedding-soundtrack.js?v=20261206-cinematic-replay-v2" defer></script>
 </body>
 </html>
