@@ -68,6 +68,7 @@
     retryInstalled=true;
     // "touchstart" is the ordinary scroll gesture on an iPhone.
     document.addEventListener("touchstart",interaction,{passive:true,capture:true});
+    document.addEventListener("touchend",interaction,{passive:true,capture:true});
     document.addEventListener("pointerdown",interaction,true);
     document.addEventListener("click",interaction,true);
     document.addEventListener("keydown",interaction,true);
@@ -76,6 +77,7 @@
     if(!retryInstalled)return;
     retryInstalled=false;
     document.removeEventListener("touchstart",interaction,true);
+    document.removeEventListener("touchend",interaction,true);
     document.removeEventListener("pointerdown",interaction,true);
     document.removeEventListener("click",interaction,true);
     document.removeEventListener("keydown",interaction,true);
@@ -143,6 +145,12 @@
   document.addEventListener("visibilitychange",function(){
     if(document.visibilityState==="visible"&&eligible&&!audio.paused)return;
     if(document.visibilityState==="visible"&&eligible)installRetry();
+  },false);
+  window.addEventListener("pageshow",function(event){
+    if(event.persisted){
+      pausedForPagehide=false;
+      if(eligible)installRetry();
+    }
   },false);
   window.addEventListener("pagehide",function(){
     if(eligible){
