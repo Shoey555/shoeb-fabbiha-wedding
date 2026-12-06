@@ -122,16 +122,9 @@
     if(enter)enter.addEventListener('click',function(ev){
       if(busy){ev.preventDefault();return;}
       if(ev.defaultPrevented || (typeof ev.button==='number'&&ev.button!==0) ||
-         ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey)return;
-      // Skip the fabric animation on reduced-motion/slow networks, but retain
-      // the soundtrack by opening the next chapter in the same document.
-      if(reduced || saveData || !allReady() || animating){
-        if(typeof window.sfOpenCelebration==='function'){
-          ev.preventDefault();
-          if(!window.sfOpenCelebration(enter.href))window.location.href=enter.href;
-        }
-        return;
-      }
+         ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || reduced || saveData)return;
+      // Never show plain green curtain or delay navigation if fabric cannot load.
+      if(!allReady() || animating)return;
       ev.preventDefault();busy=true;
       var destination=enter.href,changed=false,handoffStarted=false;
       function go(){
@@ -139,11 +132,6 @@
         changed=true;
         // Do not call clean() here: an opaque ivory cover must remain
         // above Page 1 until Safari replaces this document with Page 2.
-        // Keep parent audio playing while the invitation's own ivory
-        // curtains reveal the next page; navigation is fallback only.
-        if(typeof window.sfOpenCelebration==='function'){
-          try{if(window.sfOpenCelebration(destination))return;}catch(ignore){}
-        }
         window.location.href=destination;
       }
       function handoff(){
