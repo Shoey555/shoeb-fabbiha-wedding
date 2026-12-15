@@ -1,4 +1,4 @@
-/* Shoeb & Fabbiha · 6% background-only nasheed.
+/* Shoeb & Fabbiha · 2.5% background-only nasheed.
    Stable two-page navigation is deliberately preserved. iOS/WebKit controls
    audible autoplay; a normal touch/scroll can start sound if autoplay is denied.
    No music button, iframe, forced navigation, or cinematic changes. */
@@ -16,8 +16,8 @@
   var resumePosition=null;
   audio.src=file;
   audio.loop=true;
-  audio.volume=0.06;
-  audio.preload="none";
+  audio.volume=0.025;
+  audio.preload="auto";
   audio.setAttribute("playsinline","");
   audio.setAttribute("aria-hidden","true");
   audio.style.display="none";
@@ -66,9 +66,6 @@
   function installRetry(){
     if(retryInstalled)return;
     retryInstalled=true;
-    // "touchstart" is the ordinary scroll gesture on an iPhone.
-    document.addEventListener("touchstart",interaction,{passive:true,capture:true});
-    document.addEventListener("touchend",interaction,{passive:true,capture:true});
     document.addEventListener("pointerdown",interaction,true);
     document.addEventListener("click",interaction,true);
     document.addEventListener("keydown",interaction,true);
@@ -76,8 +73,6 @@
   function removeRetry(){
     if(!retryInstalled)return;
     retryInstalled=false;
-    document.removeEventListener("touchstart",interaction,true);
-    document.removeEventListener("touchend",interaction,true);
     document.removeEventListener("pointerdown",interaction,true);
     document.removeEventListener("click",interaction,true);
     document.removeEventListener("keydown",interaction,true);
@@ -112,10 +107,8 @@
     if(!eligible)eligible=true;
     warm();
     installRetry();
-    // On the iPhone destination page, a new document has lost the old
-    // user's activation. Attempting autoplay there causes a one-second blip.
-    // Let the next natural tap or scroll start it, without a separate button.
-    if(!intro&&isIOS)return;
+    // Attempt immediately after the cinematic and on destination load.
+    // Safari may reject autoplay; retry on the next deliberate tap, not scroll.
     tryPlay();
   }
 
