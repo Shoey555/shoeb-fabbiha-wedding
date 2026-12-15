@@ -618,14 +618,18 @@ main section[id]{scroll-margin-top:95px!important}
 <style id="dress-code-20261111">
 /* Dress code: elegant fabric-inspired swatches, readable at every phone width. */
 .note-grid .dress-code-note .note-symbol{color:#aa8b55}
-.dress-code-colours{display:flex;flex-wrap:wrap;align-items:center;gap:11px 20px;margin-top:13px}
-.dress-code-colour{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font:400 12px/1.6 var(--sans);color:#6d4c57}
+.dress-code-colours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px;margin-top:13px}
+.dress-code-side{min-width:0;padding:11px 12px;border:1px solid rgba(161,110,120,.2);border-radius:12px;background:rgba(255,255,255,.42)}
+.dress-code-side h4{margin:0 0 8px;font:600 12px/1.4 var(--sans);letter-spacing:.04em;color:#673f50}
+.dress-code-colour{display:flex;align-items:center;gap:7px;margin:5px 0;white-space:normal;font:400 12px/1.5 var(--sans);color:#6d4c57}
 .dress-code-colour strong{font-weight:700;color:#673f50}
-.dress-code-swatch{display:inline-block;width:18px;height:18px;flex:none;border-radius:50%;border:1px solid rgba(112,78,66,.2);box-shadow:0 1px 4px rgba(60,40,30,.10),inset 0 1px 1px rgba(255,255,255,.55)}
+.dress-code-swatch{display:inline-block;width:17px;height:17px;flex:none;border-radius:50%;border:1px solid rgba(112,78,66,.2);box-shadow:0 1px 4px rgba(60,40,30,.10),inset 0 1px 1px rgba(255,255,255,.55)}
 .dress-code-swatch.cream{background:#F2E6D2}
+.dress-code-swatch.shaded-gold{background:#B89A62}
+.dress-code-swatch.grey{background:#85858A}
 .dress-code-swatch.dusty-pink{background:#CFA1AA}
 @media(min-width:661px){.note-grid .secret-garden-note{grid-column:auto;width:auto;justify-self:stretch}}
-@media(max-width:660px){.dress-code-colours{gap:10px 17px}.dress-code-colour{font-size:12px}}
+@media(max-width:660px){.dress-code-colours{grid-template-columns:1fr;gap:9px}.dress-code-side{padding:10px 11px}.dress-code-colour{font-size:12px}}
 </style>
 
 <style id="safari-seamless-curtain-v8">
@@ -977,9 +981,17 @@ html.curtain-boot .drape-stage.canvas-ready .drape-half{opacity:0}
           <div>
             <h3>Dress code</h3>
             <p>We kindly ask guests to wear:</p>
-            <div class="dress-code-colours" aria-label="Dress code colours">
-              <span class="dress-code-colour"><span class="dress-code-swatch cream" aria-hidden="true"></span><strong>Men</strong> — Cream</span>
-              <span class="dress-code-colour"><span class="dress-code-swatch dusty-pink" aria-hidden="true"></span><strong>Women</strong> — Dusty Pink</span>
+            <div class="dress-code-colours" aria-label="Dress code colours by family">
+              <div class="dress-code-side">
+                <h4>Groom's side</h4>
+                <span class="dress-code-colour"><span class="dress-code-swatch cream" aria-hidden="true"></span><strong>Men</strong> — Cream</span>
+                <span class="dress-code-colour"><span class="dress-code-swatch shaded-gold" aria-hidden="true"></span><strong>Women</strong> — Shaded Gold</span>
+              </div>
+              <div class="dress-code-side">
+                <h4>Bride's side</h4>
+                <span class="dress-code-colour"><span class="dress-code-swatch grey" aria-hidden="true"></span><strong>Men</strong> — Grey</span>
+                <span class="dress-code-colour"><span class="dress-code-swatch dusty-pink" aria-hidden="true"></span><strong>Women</strong> — Dusty Pink</span>
+              </div>
             </div>
           </div>
         </article>
